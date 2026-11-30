@@ -1,4 +1,5 @@
 // Testi, punti cliccabili e inquadrature del laboratorio.
+import { NUOVA, sposta, spostaVista, areaDi } from './pianta-nuova.js';
 // Coordinate in metri: x da -20 (sinistra) a 20 (destra), z da -16 (fondo) a 16 (portone), y in alto.
 
 export const BASE = '/';                    // radice del sito (per CV e pagine): vale sia in anteprima sia online
@@ -83,7 +84,7 @@ export const ZONA_DI = Object.fromEntries(PUNTI_TUTTI.map(p => [p.id, p.zona || 
 
 // Il laboratorio si carica a pezzi: l'atrio con le due porte, l'ala In luce e l'ala In soccorso. Quale, lo dicono ?ala= o il punto nell'indirizzo (#punto).
 let QUI = '';   // l'ala caricata: la stampante c'è nell'atrio e in In luce
-export const ALA_DI = id => {
+const alaDi = id => {
   if (id === 'stampante') return QUI === 'luce' ? 'luce' : 'atrio';
   if (/^porta-/.test(id)) return '';
   if (['salottino', 'faq', 'attestati', 'bacheca'].includes(id)) return 'atrio';
@@ -92,25 +93,37 @@ export const ALA_DI = id => {
   if (['quota', 'cura', 'sup'].includes(id) || ['quota', 'cura'].includes(p.zona)) return 'soccorso';
   return 'atrio';
 };
+// nella nuova pianta l'edificio è uno solo: tutto è caricato insieme, niente passaggi da un'ala all'altra
+export const ALA_DI = id => NUOVA ? 'tutti' : alaDi(id);
 export const ALA = (() => {
+  if (NUOVA) return 'tutti';
   if (typeof location === 'undefined') return 'tutti';   // gli script di pubblicazione leggono tutto
   const q = new URLSearchParams(location.search).get('ala'); if (['atrio', 'luce', 'soccorso'].includes(q)) return q;
-  const h = location.hash.slice(1); return (h && ALA_DI(h)) || 'atrio';
+  const h = location.hash.slice(1); return (h && alaDi(h)) || 'atrio';
 })();
 QUI = ALA;
 // In soccorso tutto il blocco di sinistra (In quota e fuori orario) è accostato a In cura: le sue inquadrature e i suoi pallini si spostano di DXS metri
 export const DXS = 10;
-for (const k of ['quota', 'struttura', 'tripode', 'polaroid', 'videoquota', 'boulder', 'sup']) {
+if (!NUOVA) for (const k of ['quota', 'struttura', 'tripode', 'polaroid', 'videoquota', 'boulder', 'sup']) {
   for (const v of [VISTE[k], VISTE[k] && VISTE[k].portrait]) if (v) { v.pos[0] += DXS; v.look[0] += DXS; }
   const p = PUNTI_TUTTI.find(p => p.id === k); if (p) p.at[0] += DXS; }
-PUNTI_TUTTI.find(p => p.id === 'quota').at = [.25, 2.9, -.2];   // i pallini delle due stanze stanno sui passaggi
-PUNTI_TUTTI.find(p => p.id === 'cura').at = [5.8, 2.9, 6.0];
+if (!NUOVA) PUNTI_TUTTI.find(p => p.id === 'quota').at = [.25, 2.9, -.2];   // i pallini delle due stanze stanno sui passaggi
+if (!NUOVA) PUNTI_TUTTI.find(p => p.id === 'cura').at = [5.8, 2.9, 6.0];
+// Nuova pianta: inquadrature e pallini seguono gli arredi nella loro nuova posizione (pianta-nuova.js)
+if (NUOVA) {
+  const LATO = ['quota', 'struttura', 'tripode', 'polaroid', 'videoquota', 'boulder', 'sup'];
+  for (const p of PUNTI_TUTTI) { if (p.id === 'stampante') continue; const a = alaDi(p.id) || 'atrio', l = LATO.includes(p.id) ? 1 : 0;
+    spostaVista(a, VISTE[p.id], l); const k = areaDi(a, p.at[0], p.at[2], l); if (k) { const [x, z] = sposta(k, p.at[0], p.at[2]); p.at = [x, p.at[1], z]; } }
+  VISTE.boulder = { pos: [11.4, 1.7, 6.4], look: [5.6, 1.7, 6.2] };   // il boulder sta sulla parete verso l'atrio: lo si guarda di fronte
+  if (VISTE.fuori) { VISTE.fuori.pos = [VISTE.fuori.pos[0], VISTE.fuori.pos[1], VISTE.fuori.pos[2] - 3.6]; VISTE.fuori.look = [VISTE.fuori.look[0], VISTE.fuori.look[1], VISTE.fuori.look[2] - 3.6]; }
+}
 // La stampante: in In luce accanto alla scrivania, in In soccorso nella base operativa. p = dove sta (x, z), ry = verso cui è girata (gradi)
-export const STAMPA = ALA === 'luce' ? { p: [.96, -10.98], ry: -18 } : { p: [-7.527, 7.838], ry: 72 };
+export const STAMPA = NUOVA ? { p: sposta('stampanteA', -7.527, 7.838), ry: 72 + 180 } : ALA === 'luce' ? { p: [.96, -10.98], ry: -18 } : { p: [-7.527, 7.838], ry: 72 };
 { const [sx, sz] = STAMPA.p, a = STAMPA.ry * Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a);
   VISTE.stampante = { pos: [sx + 1.2 * fx, 1.5, sz + 1.2 * fz], look: [sx, .98, sz] };
   VISTE.foglio = { pos: [sx + .683 * fx, 1.4, sz + .683 * fz], look: [sx + .326 * fx, .97, sz + .326 * fz] };   // primo piano sul CV appena stampato
   const ps = PUNTI_TUTTI.find(p => p.id === 'stampante'); ps.at = [sx, 1.4, sz]; if (ALA !== 'luce') { ps.zona = ''; ps.livello = 1; ps.colore = 'base'; } }   // nell'atrio il pallino si vede subito
+if (NUOVA) PUNTI_TUTTI.push({ id: 'recensioni', zona: '', livello: 1, colore: 'base', at: [-5.2, 2.75, -8.2] });   // bacheca delle recensioni nell'atrio
 export const PUNTI = ALA === 'tutti' ? PUNTI_TUTTI : PUNTI_TUTTI.filter(p => ALA_DI(p.id) === ALA);
 // Le porte: un pallino con l'etichetta su ogni passaggio verso un altro ambiente (id 'porta-<ambiente>')
 for (const [id, colore, at] of ({ atrio: [['porta-luce', 'luce', [-5.4, 2.4, 3.3]], ['porta-soccorso', 'quota', [5.4, 2.4, 3.3]]], luce: [['porta-soccorso', 'quota', [-6.0, 2.6, -5.2]]], soccorso: [['porta-luce', 'luce', [5.5, 2.6, 1.9]]] }[ALA] || []))
@@ -121,7 +134,12 @@ export const CASA = {
   luce:     { pos: [-4.6, 1.7, -2.0], look: [6.5, 1.5, -10.5], fov: 1.1 },
   soccorso: { pos: [2.6, 1.7, 12.4], look: [.8, 1.7, 0], fov: 1.25 },   // si arriva nel fuori orario: di fronte il passaggio per In quota, a destra quello per In cura
 };
-if (CASA[ALA]) VISTE.casa = CASA[ALA];
+if (NUOVA) Object.assign(CASA, {   // nuova pianta: si entra dall'ingresso guardando il salottino e lo schermo in fondo; le ali si guardano dal passaggio
+  atrio:    { pos: [0, 1.7, 12.2], look: [0, 1.9, -8], fov: 1.25 },
+  luce:     { pos: [-6.6, 1.7, 0], look: [-15, 1.4, -3.5], fov: 1.15 },
+  soccorso: { pos: [6.6, 1.7, 0], look: [15, 1.4, -2.5], fov: 1.15 },
+});
+if (CASA[ALA]) VISTE.casa = CASA[ALA]; else if (NUOVA) VISTE.casa = CASA.atrio;
 // Punti sul pavimento: ci si "cammina" cliccandoli, e ognuno è un'inquadratura ad altezza d'occhio
 export const PASSI = {
   luce: [
@@ -136,6 +154,7 @@ export const PASSI = {
     { pos: [-6.0, 9.34], look: [-7.8, 1.0, 8.6], h: 1.25 },   // seduti alla scrivania: di fronte la stampante
   ],
 };
+if (NUOVA) for (const [a2, l] of Object.entries(PASSI)) l.forEach(p => { const v = spostaVista(a2, { pos: [p.pos[0], 1.7, p.pos[1]], look: p.look }); p.pos = [v.pos[0], v.pos[2]]; p.look = v.look; });
 for (const [a2, l] of Object.entries(PASSI)) l.forEach((p, i) => { p.id = `passo-${a2}-${i + 1}`; VISTE[p.id] = { pos: [p.pos[0], p.h || 1.7, p.pos[1]], look: p.look, fov: 1.15 }; });
 
 // Video su YouTube (TV di In luce)
@@ -402,3 +421,21 @@ export const SCRITTE = {
 
 // Il capannone è più piccolo del progetto iniziale (40 x 32 m ridotto di K): K resta per chi lo usa ancora
 export const K = .85;
+
+// Nuova pianta: In quota e In cura sono una zona sola, In soccorso (stesso pallino, stesso pulsante, stesso pannello)
+if (NUOVA) {
+  T.barra.quota = ['In soccorso', 'In rescue'];
+  Object.assign(PANNELLI.quota, { c: 'quota', lab: ['In soccorso', 'In rescue'],
+    h: ['Su fune e in ambulanza, <em>con la testa del soccorritore.</em>', 'On ropes and on ambulances, <em>with a rescuer\'s mind.</em>'],
+    p: ['Sono tecnico su fune IRATA di livello 1 e tecnico di soccorso con corde ITRA di livello 2, con il Modulo A per lavorare su fune anche in Italia. Lavoro in ambulanza con la Croce Rossa di Vicenza, sono vigile del fuoco volontario e Operatore Socio Sanitario qualificato. Disponibile per trasferte e turnazioni, in Italia e all\'estero.',
+        'I am an IRATA Level 1 rope access technician and an ITRA Level 2 rope rescue technician, with the Italian Module A to work on ropes in Italy too. I work on ambulances with the Vicenza Red Cross, I am a volunteer firefighter and a qualified healthcare assistant (OSS). Available for travel and rotations, in Italy and abroad.'],
+    li: [[['IRATA', 'livello 1'], ['ITRA', 'livello 2, soccorso con corde'], ['Croce Rossa', 'ambulanza, Vicenza'], ['OSS', 'qualificato']],
+         [['IRATA', 'level 1'], ['ITRA', 'level 2, rope rescue'], ['Red Cross', 'ambulance, Vicenza'], ['OSS', 'qualified healthcare assistant']]] });
+  PANNELLI.cura = PANNELLI.quota;   // chi arriva da un vecchio link a "In cura" vede In soccorso
+  VISTE.quota = { pos: [6.6, 1.7, 0], look: [15, 1.4, -2.5], fov: 1.15 }; VISTE.cura = VISTE.quota;
+  for (const p of PUNTI) if (p.zona === 'cura') p.zona = 'quota';
+  for (const k in ZONA_DI) if (ZONA_DI[k] === 'cura') ZONA_DI[k] = 'quota';
+  const pq = PUNTI.find(p => p.id === 'quota'); if (pq) pq.at = [14.2, 3.4, 0];
+  for (const arr of [PUNTI, PERCORSO]) { const i = arr.findIndex(x => (x.id || x) === 'cura'); if (i >= 0) arr.splice(i, 1); }
+  SCRITTE.quota = [['IN SOCCORSO', ''], ['IN RESCUE', '']]; SCRITTE.cura = SCRITTE.quota; SCRITTE.luce = [['IN LUCE', ''], ['IN FOCUS', '']];
+}

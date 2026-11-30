@@ -11,6 +11,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { ombreContatto, aggiungiGrana, PellicolaShader } from './realismo.js';
 import { costruisci } from './costruisci.js';
+import { avviaRecensioni, ultime } from './recensioni.js';
+import { NUOVA } from './pianta-nuova.js';
 import { ALA, ALA_DI, STAMPA, VISTE, PUNTI, ZONA_DI, PANNELLI, T, COLORI, VIDEO_YT, VIDEO_QUOTA, VIDEO_QUOTA_NOMI, SITI, ATTESTATI, CV, K, PERCORSO, CHIAVI, FAQ } from './dati.js';
 import { testoHTML } from './testo.js';
 
@@ -46,9 +48,14 @@ function applyLang() {
   $('#testo').setAttribute('aria-label', tr(T.testo));
   document.title = L ? 'Mattia Crapanzano · IRATA rope access, photographer, care worker' : TITOLO_IT;
 }
-$('#lang').onclick = () => { L = 1 - L; store.set('lab-lang', L ? 'en' : 'it'); sfx.click(); applyLang(); };
+$('#lang').onclick = () => { L = 1 - L; store.set('lab-lang', L ? 'en' : 'it'); sfx.click(); applyLang(); REC.lingua(L); };
+// recensioni: il riquadro sale dal basso dopo 40 secondi di visita; la bacheca si apre dall'atrio (punto 'recensioni')
+const REC = avviaRecensioni({ lingua: L }); window.__rec = REC;
+if (NUOVA) document.querySelector('#bar [data-go="cura"]')?.remove();   // nuova pianta: In quota e In cura sono un solo pulsante, In soccorso
+// lavagna delle recensioni nell'atrio: le ultime recensioni si caricano solo dopo il primo clic (privacy: niente collegamenti esterni prima)
+addEventListener('pointerdown', () => { const giro = () => ultime(4).then(l => W && W.lavagna && W.lavagna(l)).catch(() => {}); giro(); setInterval(giro, 120000); }, { once: true });
 const PORTE = { luce: ['Entra · In luce', 'Enter · In focus'], soccorso: ['Entra · In soccorso', 'Enter · In rescue'], atrio: ['Atrio', 'Lobby'] };
-const labelOf = id => { if (/^porta-/.test(id)) return tr(PORTE[id.slice(6)] || [id, id]); const p = PANNELLI[id]; if (!p) return id; const lab = tr(p.lab); return lab.replace(/^0\d · /, ''); };
+const labelOf = id => { if (id === 'recensioni') return L ? 'Reviews' : 'Recensioni'; if (/^porta-/.test(id)) return tr(PORTE[id.slice(6)] || [id, id]); const p = PANNELLI[id]; if (!p) return id; const lab = tr(p.lab); return lab.replace(/^0\d · /, ''); };
 
 // ------------------------------------------------------------ statistiche (Umami, senza cookie): solo azioni utili, mai dati personali
 const traccia = (nome, dati) => { try { window.umami?.track(nome, dati); } catch (e) {} };
@@ -267,7 +274,8 @@ function stampa([it, en, s, f, fe]) {
 let current = 'fuori', started = false;
 const storia = [];   // punti visitati, per il tasto indietro
 // In soccorso ha tre stanze: 1 = In quota (in fondo), 2 = fuori orario (dove si arriva), 3 = In cura. Gli altri ambienti sono una stanza sola
-const stanza = (x, z) => ALA !== 'soccorso' ? 0 : x > 5.8 ? 3 : z < -.2 ? 1 : 2;
+const stanza = (x, z) => NUOVA ? (x < -5.5 ? 1 : x < 5.5 ? 0 : x < 23 ? 2 : 3)   // nuova pianta: In luce | atrio | In soccorso | garage
+  : ALA !== 'soccorso' ? 0 : x > 5.8 ? 3 : z < -.2 ? 1 : 2;
 // da dove si è passati, tra un ambiente e l'altro: serve alla freccia "indietro" (resta finché la scheda è aperta)
 const VIA = { get: () => { try { return JSON.parse(sessionStorage.getItem('lab-via') || '[]'); } catch (e) { return []; } }, set: v => { try { sessionStorage.setItem('lab-via', JSON.stringify(v.slice(-12))); } catch (e) {} } };
 const vai = (ala, k, indietro = false) => { if (!indietro) VIA.set([...VIA.get(), [ALA, current && current !== 'casa' && current !== 'libera' ? current : '']]);
@@ -284,6 +292,7 @@ function go(k, indietro = false) {
   if (started && ALA_DI(k) && ALA_DI(k) !== ALA) { sfx.click(); vai(ALA_DI(k), k); return; }
   if (!started) { if (!$('#entra').classList.contains('gone')) entra(k); return; }   // da fuori (es. dalla ricerca): si entra e si va lì
   if (k === 'interruttore') { $('#luce').click(); return; }
+  if (k === 'recensioni') { sfx.click(); REC.bacheca(); return; }   // la bacheca delle recensioni si apre sopra il laboratorio
   sfx.click(); if (k === current && k !== 'casa') return;
   if (!indietro && current && current !== k && current !== 'fuori') { storia.push(current); if (storia.length > 40) storia.shift(); }
   current = k; closePanel(); aggiornaIndietro();
@@ -694,7 +703,7 @@ function frame() {
     proj.copy(h.v).project(camera);
     let ok = started && !fly;
     // dalla vista d'insieme e dai punti a terra si vedono tutti i pallini della stanza in cui ci si trova
-    if (pano && ALA !== 'tutti' && !/^porta-/.test(h.p.id) && !['quota', 'luce', 'cura'].includes(h.p.id)) ok = ok && stanza(h.v.x, h.v.z) === stanza(cam.pos.x, cam.pos.z);
+    if (pano && (ALA !== 'tutti' || NUOVA) && !/^porta-/.test(h.p.id) && !['quota', 'luce', 'cura'].includes(h.p.id)) ok = ok && stanza(h.v.x, h.v.z) === stanza(cam.pos.x, cam.pos.z);
     else if (h.p.livello === 1) ok = ok && (current === 'casa' || (['quota', 'luce', 'cura'].includes(h.p.id) && h.p.id !== zona) || /^porta-/.test(h.p.id));
     else ok = ok && h.p.zona === zona && !(open && h.p.id === current);
     if (h.p.id === 'telefono' && ring.on && started && !fly) ok = true;

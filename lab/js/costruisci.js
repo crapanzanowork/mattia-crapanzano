@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { ATTESTATI, SITI, VIDEO_YT, BASE, SCRITTE, PASSI, DXS } from './dati.js';
+import { NUOVA, AREE, areaDi, SINGOLI } from './pianta-nuova.js';
+import { capannone, insegnaTetto, murale } from './capannone-nuovo.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const deg = d => d * Math.PI / 180;
@@ -10,14 +12,20 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   RectAreaLightUniformsLib.init();
   // il laboratorio si carica a pezzi: l'atrio con le due porte, poi un'ala alla volta (luce o soccorso).
   // `zona` dice a quale ambiente appartiene quello che si sta costruendo: fuori dall'ambiente scelto non si carica niente
-  const VISIBILI = { atrio: ['', 'atrio'], luce: ['', 'luce'], soccorso: ['', 'soccorso'] }[ala] || ['', 'atrio'];
+  const VISIBILI = NUOVA ? ['', 'atrio', 'luce', 'soccorso'] : { atrio: ['', 'atrio'], luce: ['', 'luce'], soccorso: ['', 'soccorso'] }[ala] || ['', 'atrio'];   // nella nuova pianta l'edificio è uno solo: si carica tutto
   let zona = '';
   const on = () => VISIBILI.includes(zona);
   // `lato` = 1 mentre si costruisce il blocco di sinistra di In soccorso (In quota e fuori orario): finisce in un gruppo spostato di DXS metri, accostato a In cura
-  let lato = 0; const spostati = new THREE.Group(); spostati.position.x = ala === 'soccorso' ? DXS : 0; sceneR.add(spostati);
-  const dove = () => lato ? spostati : sceneR;
+  let lato = 0; const spostati = new THREE.Group(); spostati.position.x = !NUOVA && ala === 'soccorso' ? DXS : 0; sceneR.add(spostati);
+  // nuova pianta (pianta-nuova.js): ogni oggetto va nel gruppo della sua area, che lo sposta e lo ruota nella nuova posizione;
+  // le pareti, i pavimenti e le porte della vecchia pianta (GUSCIO) non si aggiungono: l'edificio nuovo lo fa capannone-nuovo.js
+  let GUSCIO = false, FORZA = null; const gruppiArea = {};
+  const gruppoArea = k => { if (!gruppiArea[k]) { const A = AREE[k], fuori = new THREE.Group(), dentro = new THREE.Group();
+    fuori.position.set(A.Q[0], 0, A.Q[1]); fuori.rotation.y = A.r * Math.PI / 180; dentro.position.set(-A.P[0], 0, -A.P[1]); fuori.add(dentro); sceneR.add(fuori); gruppiArea[k] = dentro; } return gruppiArea[k]; };
+  const router = { add: (...os) => { if (GUSCIO) return; for (const o of os) { const k = FORZA || areaDi(zona, o.position.x, o.position.z, lato); (k ? gruppoArea(k) : sceneR).add(o); } } };
+  const dove = () => NUOVA ? router : lato ? spostati : sceneR;
   const scene = { add: (...o) => { if (on()) dove().add(...o); }, remove: o => sceneR.remove(o), traverse: f => sceneR.traverse(f), updateMatrixWorld: a => sceneR.updateMatrixWorld(a) };
-  const out = { cliccabili: [], luci: {}, schermi: {}, anim: {}, mat: {} };
+  const out = { cliccabili: [], luci: {}, schermi: {}, anim: {}, mat: {} }; const jobs0 = [];
   // testi disegnati sugli oggetti: si ridisegnano quando cambia la lingua (out.lingua)
   const testi = [];
   const testo = (mesh, make) => { mesh.material.map = make(lingua); mesh.material.needsUpdate = true; testi.push({ mesh, make }); return mesh; };
@@ -51,7 +59,11 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   // ------------------------------------------------------------ materiali dell'edificio
   const M = {
-    pavimento: new THREE.MeshStandardMaterial({ map: chiaro('tex/smooth_concrete_floor_diffuse.jpg', [9, 7.2], 'grayscale(1) brightness(1.55) contrast(.7)'), ...(mobile ? {} : { normalMap: T('tex/smooth_concrete_floor_nor_gl.jpg', [9, 7.2], false), roughnessMap: T('tex/smooth_concrete_floor_rough.jpg', [9, 7.2], false), normalScale: new THREE.Vector2(.4, .4) }), color: 0xf2f0ec, roughness: .55, envMapIntensity: 1.25 }),
+    // colore da una texture grande generata con Higgsfield (una ripetizione ogni ~12 m: la ripetizione non si vede); rilievo e ruvidità fini restano quelli di Poly Haven
+    // In soccorso: cemento d'officina più scuro e vissuto; atrio e In luce: cemento lisciato chiaro da studio
+    pavimento: new THREE.MeshStandardMaterial({ map: T(ala === 'soccorso' ? 'tex/hf_pavimento_officina.jpg' : 'tex/hf_pavimento_studio.jpg', [2.8, 2.25]), ...(mobile ? {} : { normalMap: T('tex/smooth_concrete_floor_nor_gl.jpg', [9, 7.2], false), roughnessMap: T('tex/smooth_concrete_floor_rough.jpg', [9, 7.2], false), normalScale: new THREE.Vector2(.4, .4) }), color: 0xffffff, roughness: .55, envMapIntensity: 1.25,
+      // ombre di contatto calcolate in Blender per ogni ala (blender/ombre-pavimento.py): si rifanno se cambiano gli arredi
+      aoMap: T(`tex/ombre_${ala}.jpg`, [1, 1], false), aoMapIntensity: 1 }),
     parete: pbr('corrugated_iron_02', [1, 1], { color: 0x9a9ea5, metalness: .3, roughness: 1 }),
     zoccolo: pbr('hangar_concrete_floor', [10, .5], { color: 0x7d7c79, roughness: 1 }),
     soffitto: new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: .9 }),
@@ -64,16 +76,30 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     serranda: pbr('painted_metal_shutter', [2, 1.4], { color: 0x3b3e44, metalness: .6, roughness: 1 }),
   };
   out.mat = M;
+  // le ombre di contatto del pavimento scuriscono anche la luce diretta (di serie l'aoMap tocca solo quella d'ambiente)
+  M.pavimento.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n#ifdef USE_AOMAP\nreflectedLight.directDiffuse *= ambientOcclusion; reflectedLight.directSpecular *= ambientOcclusion;\n#endif'); };
+  M.pavimento.customProgramCacheKey = () => 'pavimento-ombre';
+  // nuova pianta: l'edificio (pareti, finestre, passaggi, garage, luci a soffitto) e l'insegna sul tetto
+  const CAP = NUOVA ? capannone(sceneR, { tl, mobile, sole: false }) : null;
+  if (NUOVA) murale(sceneR, { tl, mobile });   // soccorso in corda dipinto sulla facciata, a sinistra dell'ingresso
+  if (NUOVA) jobs0.push(insegnaTetto(sceneR, gltf).then(r => { out.mat.insegnaTetto = r; }).catch(e => console.warn('Insegna non caricata', e)));   // se manca, il laboratorio si apre lo stesso
   // capannone ridotto: le misure di progetto (40 x 32) scalate di K; gli arredi tengono la loro misura
   const K = .85, W = 40 * K, D = 32 * K, H = 9, X0 = -W / 2, X1 = W / 2, Z0 = -D / 2, Z1 = D / 2;
 
   const mesh = (geo, mat, x, y, z, ry = 0, cast = true, recv = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = cast; m.receiveShadow = recv; scene.add(m); return m; };
   const box = (w, h, d, mat, x, y, z, ry = 0, cast = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, ry, cast);
   // parete con texture ripetuta in base alla misura (1 ripetizione ogni 2.4 m)
-  const wallMat = (w, h, base = M.parete) => { const m = base.clone(); ['map', 'normalMap', 'roughnessMap'].forEach(k => { if (m[k]) { m[k] = m[k].clone(); m[k].repeat.set(w / 2.4, h / 2.4); m[k].needsUpdate = true; } }); return m; };
+  const sporco = T('tex/hf_sporco_pareti.jpg', [1, 1], false);   // colature e sporco (Higgsfield): scurisce la luce d'ambiente, una ripetizione ogni ~9 m in larghezza
+  const wallMat = (w, h, base = M.parete) => { const m = base.clone(); ['map', 'normalMap', 'roughnessMap'].forEach(k => { if (m[k]) { m[k] = m[k].clone(); m[k].repeat.set(w / 2.4, h / 2.4); m[k].needsUpdate = true; } });
+    if (base === M.parete || base === M.esterno) { m.aoMap = sporco.clone(); m.aoMap.repeat.set(Math.max(1, Math.round(w / 9)), 1); m.aoMap.needsUpdate = true; m.aoMapIntensity = .85;
+      // lo sporco scurisce anche la luce diretta (di serie l'aoMap tocca solo quella d'ambiente)
+      m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n#ifdef USE_AOMAP\nreflectedLight.directDiffuse *= ambientOcclusion; reflectedLight.directSpecular *= ambientOcclusion;\n#endif'); };
+      m.customProgramCacheKey = () => 'parete-sporco'; }
+    return m; };
   const wall = (w, h, x, y, z, ry, base) => mesh(new THREE.BoxGeometry(w, h, .25), wallMat(w, h, base), x, y, z, ry);
 
   // ------------------------------------------------------------ pavimento, soffitto, pareti
+  GUSCIO = NUOVA;
   const floor = mesh(new THREE.PlaneGeometry(W, D), M.pavimento, 0, 0, 0, 0, false, true); floor.rotation.x = -Math.PI / 2;
   const ground = mesh(new THREE.PlaneGeometry(160, 160), M.asfalto, 0, -.02, 0, 0, false, true); ground.rotation.x = -Math.PI / 2;
   box(W + .5, .3, D + .5, M.soffitto, 0, H + .15, 0);
@@ -110,15 +136,18 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   zoc(W, 0, Z0 + .03, 0); zoc(D, X0 + .03, 0, Math.PI / 2); for (const [a, b] of pieni) zoc(b - a, X1 - .03, (a + b) / 2, Math.PI / 2);
   zoc((W - DW) / 2, -(DW / 2 + (W - DW) / 4), Z1 - .03, 0); zoc((W - DW) / 2, (DW / 2 + (W - DW) / 4), Z1 - .03, 0);
 
+  GUSCIO = false;
   zona = 'soccorso';
   // ------------------------------------------------------------ garage dei mezzi di soccorso, dietro i portoni
   { const GZ0 = 0, GZ1 = Z1, gl = GZ1 - GZ0, gc = (GZ0 + GZ1) / 2, gx = X1 + GD / 2;
     const cemento = pbr('hangar_concrete_floor', [GD / 3, gl / 3], { color: 0x8a8884, roughness: .9 });
     const muroG = pbr('hangar_concrete_floor', [1, 1], { color: 0xcfccc5, roughness: .95 });
+    GUSCIO = NUOVA;
     const pav = mesh(new THREE.PlaneGeometry(GD, gl), cemento, gx, .002, gc, 0, false, true); pav.rotation.x = -Math.PI / 2;
     wall(gl, GH, X1 + GD + .125, GH / 2, gc, -Math.PI / 2, muroG);
     wall(GD, GH, gx, GH / 2, GZ0 - .125, 0, muroG); wall(GD, GH, gx, GH / 2, GZ1 + .125, 0, muroG);
     box(GD + .5, .25, gl + .5, M.soffitto, gx, GH + .125, gc);
+    GUSCIO = false;
     const ledG = M.led.clone(); ledG.emissiveIntensity = 3.2; out.mat.ledGarage = ledG; out.luci.garage = [];
     const giallo = new THREE.MeshStandardMaterial({ color: 0xd9ad00, roughness: .7 });
     for (const c of porte) {
@@ -142,6 +171,7 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     }
   }
 
+  GUSCIO = NUOVA;
   // pilastri in acciaio lungo le pareti e capriate sul soffitto
   for (const z of [Z0, Z0 / 2, 0, Z1 / 2, Z1]) {
     for (const x of [X0 + .2, X1 - .2]) box(.45, H, .3, M.acciaio, x, H / 2, z);
@@ -156,12 +186,14 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   // lucernari (giorno) tra le capriate
   out.mat.cielo = M.cielo;
   for (const zc of [-12, -4, 4, 12]) for (const xc of [-10, 10]) { const s = mesh(new THREE.PlaneGeometry(8 * K, 3 * K), M.cielo, xc * K, H - .01, zc * K, 0, false, false); s.rotation.x = Math.PI / 2; }
+  GUSCIO = false;
   // cielo fuori dalle finestre
   const sfuma = canvasTex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8fb4e6'); gr.addColorStop(.46, '#d6e6f6'); gr.addColorStop(.5, '#f2f4f2'); gr.addColorStop(1, '#9aa3ab'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), new THREE.MeshBasicMaterial({ map: sfuma, color: 0x0b0f18, side: THREE.BackSide, toneMapped: false, fog: false })); scene.add(sky); out.mat.sfondo = sky.material;
 
   zona = '';
   // ------------------------------------------------------------ luci LED lineari
+  GUSCIO = NUOVA;
   out.luci.rect = []; const rows = (mobile ? [-8, 8] : [-12, -4, 4, 12]).map(x => x * K);
   for (const x of rows) {
     const corta = Math.abs(x) < 5 && !mobile, len = corta ? 11.6 : 22, zc0 = corta ? -6.4 : -1;
@@ -173,6 +205,7 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     for (const z of (corta ? [-11, -1.5] : [-10, 0, 9])) box(.012, H - 7, .012, M.acciaio, x, 7 + (H - 7) / 2, z, 0, false);
   }
 
+  GUSCIO = false; if (NUOVA) out.luci.rect = CAP.luci.led;
   // ------------------------------------------------------------ scritte grandi sulle pareti
   await fonts;
   const scritta = ([txt, num], col) => canvasTex(2048, 512, (g, cw, ch) => {
@@ -193,7 +226,7 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   });
   // le scritte stanno tutte sotto la fascia delle finestre alte (6.6 m)
   zona = 'soccorso';
-  lato = 1; testo(muro(6.2, 3.1, X0 + .03, 4.95, campata(1), Math.PI / 2), L => scrittaDoppia(SCRITTE.quota[L], '#ff5b1f')); lato = 0;
+  if (!NUOVA) { lato = 1; testo(muro(6.2, 3.1, X0 + .03, 4.95, campata(1), Math.PI / 2), L => scrittaDoppia(SCRITTE.quota[L], '#ff5b1f')); lato = 0; }
   zona = 'luce';
   testo(muro(7, 1.75, -.5, 5.75, Z0 + .03, 0), L => scritta(SCRITTE.luce[L], '#c45cff'));   // sopra le foto della parete attrezzatura
   zona = 'soccorso';
@@ -212,7 +245,7 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   zona = 'soccorso';
   lato = 1; frase('motto', [0, 0, ['#c45cff']], 6.6, 200, -9.8, 4.9, Z1 - .03, Math.PI); lato = 0;   // sulla parete del portone, a sinistra (sopra l'angolo caffè)
   zona = 'luce';
-  frase('studio', [0, ['#c45cff', 'italic 400']], 5.2, 300, X1 - .03, 4.7, campata(0), -Math.PI / 2);   // parete destra, sopra la sala posa
+  if (!NUOVA) frase('studio', [0, ['#c45cff', 'italic 400']], 5.2, 300, X1 - .03, 4.7, campata(0), -Math.PI / 2);   // parete destra, sopra la sala posa
   zona = 'atrio';
   frase('formazione', [0, ['#d9d2c5', 'italic 400']], 6.4, 300, 0, 5.3, 3.16, 0);   // sopra la parete della formazione, al centro: vale per tutti e tre i mestieri
   zona = 'soccorso';
@@ -224,12 +257,14 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     testo(muro(4.6, 1.15, X1 + GD - .01, 4.4, c, -Math.PI / 2), L => canvasTex(2048, 512, g => { g.fillStyle = col; g.font = '800 300px Archivo'; g.fillText(num, 20, 360); g.fillStyle = '#2a2b2e'; g.font = '800 120px Archivo'; g.fillText(txt[L], 720, 340); }));
   });
   zona = '';
+  GUSCIO = NUOVA;   // numeri a terra: nella nuova pianta le zone hanno già le scritte sui muri
   // numeri grandi dipinti a terra, uno per zona
   const numero = (n, col) => canvasTex(1024, 1024, g => { g.fillStyle = col; g.globalAlpha = .9; g.font = '800 700px Archivo'; g.textAlign = 'center'; g.fillText(n, 512, 760); });
   [['01', '#ff5b1f', -9.5, -2.0, .35, 'soccorso'], ['02', '#c45cff', -1.6, -6.9, 0, 'luce'], ['03', '#ff4d6a', 8.6, 4.6, -.35, 'soccorso']].forEach(([n, c, x, z, r, zz]) => { zona = zz; lato = x < -4.2 && zz === 'soccorso' ? 1 : 0;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshStandardMaterial({ map: numero(n, c), transparent: true, opacity: .55, roughness: .7, depthWrite: false }));
     m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, .007, z); m.receiveShadow = true; scene.add(m);
   });
+  GUSCIO = false;
   zona = 'soccorso'; lato = 1;
   // cartelli di sicurezza sulla struttura (blu, come in palestra)
   const cartello = (righe) => canvasTex(512, 720, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1757a8'; g.beginPath(); g.arc(w / 2, 220, 170, 0, 7); g.fill();
@@ -244,6 +279,7 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   });
 
   // ------------------------------------------------------------ esterno: facciata, insegna, serranda
+  GUSCIO = NUOVA;
   const fac = (w, h, x, y) => mesh(new THREE.PlaneGeometry(w, h), (() => { const m = M.esterno.clone(); ['map', 'normalMap', 'roughnessMap'].forEach(k => { if (m[k]) { m[k] = m[k].clone(); m[k].repeat.set(w / 2.4, h / 2.4); } }); return m; })(), x, y, Z1 + .26, 0, false, true);
   fac((W - DW) / 2, H, -(DW / 2 + (W - DW) / 4), H / 2); fac((W - DW) / 2, H, DW / 2 + (W - DW) / 4, H / 2); fac(DW, H - DH, 0, DH + (H - DH) / 2);
   const ZF = Z1 + .27;
@@ -257,15 +293,18 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     for (let x = x0; x <= x1 + .01; x += 1.6) box(.07, 1.5, .1, M.acciaio, sx * x, 7.45, ZF + .07, 0, false); }
   const pensilina = box(DW + 2.4, .14, 1.7, M.acciaio, 0, 5.55, ZF + .85);               // pensilina sopra il portone
   const ledP = mesh(new THREE.BoxGeometry(DW + 2, .02, .06), M.led, 0, 5.47, ZF + 1.55, 0, false, false);
+  GUSCIO = false;
   const pietraF = new THREE.MeshStandardMaterial({ color: 0x8e8a83, roughness: .9 });
   for (const x of [-4.7, 4.7]) box(1.6, .7, .7, pietraF, x, .35, ZF + .9);              // fioriere (le piante più sotto)
   const righe = new THREE.MeshStandardMaterial({ color: 0xe9e7e1, roughness: .8 });
   for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) { const x = sx * (6.5 + i * 2.6); const r = mesh(new THREE.PlaneGeometry(.12, 5), righe, x, .008, Z1 + 7.6, 0, false, true); r.rotation.x = -Math.PI / 2; }
   for (const sx of [-1, 1]) { const r = mesh(new THREE.PlaneGeometry(13.1, .12), righe, sx * 13.0, .008, Z1 + 10.1, 0, false, true); r.rotation.x = -Math.PI / 2; }
   out.mat.ledPensilina = M.led;
+  GUSCIO = NUOVA;
   const insegnaTex = tl.load('tex/logo/insegna.png'); insegnaTex.colorSpace = THREE.SRGBColorSpace; insegnaTex.anisotropy = 8;
   const insegna = new THREE.Mesh(new THREE.BoxGeometry(10.6, 2.79, .2), [M.acciaio, M.acciaio, M.acciaio, M.acciaio, new THREE.MeshStandardMaterial({ map: insegnaTex, emissiveMap: insegnaTex, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: .4 }), M.acciaio]);
   insegna.position.set(0, 7.3, Z1 + .4); scene.add(insegna); out.mat.insegna = insegna.material[4];
+  GUSCIO = false;
   const serranda = new THREE.Group(); serranda.position.set(0, 0, Z1 + .05);
   const telo = new THREE.Mesh(new THREE.PlaneGeometry(DW, DH), M.serranda); telo.position.y = DH / 2; telo.receiveShadow = true; serranda.add(telo);
   const teloInt = telo.clone(); teloInt.rotation.y = Math.PI; serranda.add(teloInt);
@@ -288,7 +327,12 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   const R = { c: (m, hex) => { m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(hex)); } }); } };
   async function put(file, pos, ry = 0, opt = {}) {
     if (!on()) return new THREE.Group();   // oggetto di un altro ambiente: non si scarica nemmeno
-    const dest = opt.in || dove();          // deciso subito: mentre il modello si scarica `lato` può cambiare
+    // deciso subito: mentre il modello si scarica `zona` e `lato` cambiano. Nella nuova pianta l'area si sceglie dalla posizione chiesta
+    // oggetti sistemati uno per uno nella nuova pianta (SINGOLI): posizione e rotazione nuove, direttamente nella scena
+    const sg = NUOVA && !opt.in && SINGOLI[file.split('/').pop() + '@' + Number(pos[0].toFixed(1)) + ',' + Number(pos[2].toFixed(1))];
+    if (sg) { pos = sg.p; ry = sg.r; }
+    const dest = sg ? sceneR : opt.in || (NUOVA ? (GUSCIO ? null : (k => k ? gruppoArea(k) : sceneR)(FORZA || areaDi(zona, pos[0], pos[2], lato))) : dove());
+    if (!dest) return new THREE.Group();
     // se un modello non si carica, il laboratorio si apre lo stesso (senza quell'oggetto)
     const g = await gltf(file).catch(e => { console.warn('Modello non caricato:', file, e); return { scene: new THREE.Group() }; });
     const o = g.scene;
@@ -305,7 +349,7 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   // piante: foglie visibili da entrambi i lati
   const pianta = (file, pos, ry = 0, s = 1) => add(file, pos, ry, { s }).then(o => { o.traverse(m => { if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => {
     if (/foglia|fronde|secche|leaf|leaves/i.test(x.name + m.name)) x.side = THREE.DoubleSide;
-    if (x.name === 'tronco_palma') { x.color.set(0x3b2c20); x.roughness = .95; } }); }); return o; });
+    if (x.name === 'tronco_palma') { x.color.set(0x3b2c20); x.roughness = .95; } }); }); o.userData.pianta = true; return o; });
 
   zona = 'atrio';
   // ===== CENTRO: salottino, con la camera della panoramica sopra
@@ -457,13 +501,13 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   add(DL + 'softbox.glb', [-4.4, 0, -11.0], 55);
   // la macchina fotografica in vetrina: piedistallo in pietra chiara con luce dall'alto
   const plinto = new THREE.Group(); plinto.position.set(-3.0, 0, -9.2); scene.add(plinto);
-  const pietra = new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: .7 });
+  const pietra = new THREE.MeshStandardMaterial({ color: 0x8a857d, roughness: .7 });   // più scura: chiara sotto il faretto si sovraesponeva e velava la macchina
   const pb = new THREE.Mesh(new THREE.BoxGeometry(.46, 1.02, .46), pietra); pb.position.y = .51; pb.castShadow = pb.receiveShadow = true; plinto.add(pb);
   const pt = new THREE.Mesh(new THREE.BoxGeometry(.5, .03, .5), pietra); pt.position.y = 1.035; pt.castShadow = pt.receiveShadow = true; plinto.add(pt);
   const pz = new THREE.Mesh(new THREE.BoxGeometry(.48, .04, .48), M.acciaio); pz.position.y = .02; plinto.add(pz);
   if (!mobile) { const spot = new THREE.SpotLight(0xfff2e0, 7, 6, deg(16), .6, 1.4); spot.position.set(0, 4.2, .9); spot.target.position.set(0, 1.05, 0); plinto.add(spot, spot.target); out.luci.vetrina = spot; }
   tag(plinto, 'macchina');
-  add(DL + 'macchina-foto.glb', [-3.0, 1.05, -9.2], 32, { punto: 'macchina', s: 1.35 });
+  add(DL + 'hf/a7iii.glb', [-3.0, 1.05, -9.2], 32, { punto: 'macchina', s: 1.35 });   // Sony A7 III generata con Higgsfield (blender/higgsfield.py)
   // stampante su una madia, girata verso il centro
   const md = gruppo(1.2, -10.9, -18);
   add(SM + 'mobile-stampante.glb', [0, 0, 0], 0, { punto: 'stampante', in: md });
@@ -508,6 +552,7 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   // le due softbox illuminano davvero il fondo: luci ad area puntate verso l'angolo
   for (const [x, z, w, h] of [[8.9, -8.3, 2.6, 1.8], [12.5, -6.6, 2.6, 2.6]]) { const l = new THREE.RectAreaLight(0xfff6ea, 6, w, h); l.position.set(x, 1.9, z); l.lookAt(13.4, 1.2, -13.0); scene.add(l); }
   add(DL + 'softbox.glb', [8.6, 0, -8.4], 40, { punto: 'set' });
+  add(DL + 'hf/treppiede-video.glb', [7.6, 0, -5.8], 220, { punto: 'set' });   // treppiede video (Higgsfield)
   add(SM + 'softbox-tondo.glb', [12.6, 0, -6.2], 215, { punto: 'set' });
   add(DL + 'sgabello.glb', [11.4, 0, -9.8], 0, { punto: 'set' });
   add(SM + 'cavalletto.glb', [9.5, 0, -7.4], 142, { punto: 'set' });                      // la macchina sul cavalletto, puntata sullo sgabello
@@ -519,13 +564,14 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   add(SM + 'barella-118.glb', [11.9, 0, 8.7], 0, { punto: 'barella' });
   add(SM + 'bombole.glb', [11.0, 0, 7.3], 0, { punto: 'barella' });
   add(SM + 'manichino.glb', [7.2, 0, 11.1], 180, { punto: 'radio' });
-  { // area di manovra davanti ai portoni: strisce gialle a 45° e scritta a terra, come nei garage veri
+  GUSCIO = NUOVA; { // area di manovra davanti ai portoni: strisce gialle a 45° e scritta a terra, come nei garage veri
     const tx = L => canvasTex(512, 1024, (g, w, h) => { g.strokeStyle = 'rgba(232,186,20,.92)'; g.lineWidth = 34;
       for (let y = -w; y < h + w; y += 110) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + w); g.stroke(); }
       g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = 'rgba(20,20,22,.88)'; g.fillRect(70, h / 2 - 70, w - 140, 140);
       g.fillStyle = '#f2c200'; g.font = '800 70px Archivo'; g.textAlign = 'center'; g.fillText(['NON SOSTARE', 'KEEP CLEAR'][L], w / 2, h / 2 + 24); });
     for (const c of porte) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 5.1), new THREE.MeshStandardMaterial({ transparent: true, roughness: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
       m.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); m.position.set(X1 - 1.75, .006, c); m.receiveShadow = true; scene.add(m); testo(m, tx); } }
+  GUSCIO = false;
   const parete = (file, x, y, punto) => add(SM + file, [x, y, Z1 - .02], 180, { punto });   // oggetti appesi alla parete del portone
   parete('teca-dae.glb', 6.6, 1.15, 'radio').then(o => {
     o.traverse(m => { if (!m.isMesh) return;
@@ -541,14 +587,9 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   add(SM + 'casco-vvf.glb', [10.38, 1.95, Z1 - .4], 180, { punto: 'vvf' });   // sopra l'armadietto dei vigili del fuoco
   add(DL + 'faro.glb', [11.62, 1.95, Z1 - .4], 160);
   add(SM + 'panca.glb', [13.4, 0, Z1 - .35], 0, { punto: 'borsone' });
-  add(SM + 'zaino-118.glb', [12.7, .475, Z1 - .35], 170, { punto: 'borsone' }).then(o => {
-    const t = canvasTex(256, 256, (g, w) => { g.fillStyle = '#f4f3ef'; g.fillRect(0, 0, w, w); g.fillStyle = '#1d4fa0'; g.translate(w / 2, w / 2);
-      for (let k = 0; k < 3; k++) { g.save(); g.rotate(k * Math.PI / 3); g.fillRect(-26, -96, 52, 192); g.restore(); }
-      g.fillStyle = '#fff'; g.fillRect(-5, -70, 10, 140); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.moveTo(-14, 50); g.bezierCurveTo(22, 30, -22, 0, 14, -20); g.bezierCurveTo(30, -32, -10, -50, 0, -60); g.stroke(); });
-    const d = new THREE.Mesh(new THREE.PlaneGeometry(.1, .1), new THREE.MeshStandardMaterial({ map: t, roughness: .6 })); d.position.set(0, .2, .2025); o.add(d); });
+  add(DL + 'hf/zaino-soccorso.glb', [12.65, .475, Z1 - .35], 205, { punto: 'borsone' });   // zaino di primo soccorso (Higgsfield), al posto di zaino-118
   add(SM + 'borsone-oss.glb', [13.6, .475, Z1 - .35], 190, { punto: 'borsone' });
-  add(DL + 'cassetta-medica.glb', [14.3, .475, Z1 - .38], 180, { punto: 'borsone' });
-  parete('manichette.glb', 9.2, 0, 'vvf');   // accanto all'armadietto dei vigili del fuoco
+  add(DL + 'cassetta-medica.glb', [14.3, .475, Z1 - .38], 180, { punto: 'borsone' });  parete('manichette.glb', 9.2, 0, 'vvf');   // accanto all'armadietto dei vigili del fuoco
   add(SM + 'estintore.glb', [5.4, 0, Z1 - .35], 180, { punto: 'vvf' }).then(o => { o.traverse(m => { if (m.isMesh && m.name.includes('etichetta')) { uvPiano(m); m.material = new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(260, 400, (g, w, h) => {
     g.fillStyle = '#f2f0ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#c4161c'; g.fillRect(0, 0, w, 86); g.fillStyle = '#fff'; g.font = '800 40px Archivo'; g.textAlign = 'center'; g.fillText('ESTINTORE', w / 2, 58);
     g.fillStyle = '#16171a'; g.font = '700 30px Archivo'; g.fillText('POLVERE ABC', w / 2, 140); g.font = '800 64px Archivo'; g.fillText('6 kg', w / 2, 220);
@@ -563,9 +604,10 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
 
   zona = '';
   // ===== FUORI: palme vere davanti alla facciata e kentia nelle fioriere
+  const ZP = Z1 + (NUOVA ? 3.6 : 2.9);   // nuova pianta: palme più verso la strada, le chiome non devono entrare nel muro
   for (const [x, ry] of [[-14.6, 10], [-9.3, 120], [9.3, 200], [14.6, 300]]) {
-    pianta(SM + 'palma.glb', [x, 0, Z1 + 2.9], ry, 1.05);
-    const grata = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .012, 40), new THREE.MeshStandardMaterial({ color: 0x1c1d1f, metalness: .6, roughness: .5 })); grata.position.set(x, .012, Z1 + 2.9); grata.receiveShadow = true; scene.add(grata);
+    pianta(SM + 'palma.glb', [x, 0, ZP], ry, 1.05);
+    const grata = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .012, 40), new THREE.MeshStandardMaterial({ color: 0x1c1d1f, metalness: .6, roughness: .5 })); grata.position.set(x, .012, ZP); grata.receiveShadow = true; scene.add(grata);
   }
   for (const x of [-4.7, 4.7]) pianta(SM + 'kentia.glb', [x, .7, Z1 + 1.17], x > 0 ? 30 : 200, 1.1);
 
@@ -648,6 +690,7 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     const ph = new THREE.Mesh(new THREE.PlaneGeometry(.175, .175), new THREE.MeshStandardMaterial({ map: t, roughness: .45 })); ph.rotation.x = -Math.PI / 2; ph.position.set(0, .0018, -.022); g.add(ph);
     scene.add(g); tag(g, 'polaroid');
   });
+  add(DL + 'hf/casco-quota.glb', [-11.9, .776, -2.3], -30, { punto: 'polaroid' });   // casco da lavoro in quota sul tavolo (Higgsfield)
 
   lato = 0;
   await Promise.all(jobs);
@@ -666,15 +709,17 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
   if (out.anim.proiettore && out.schermi.tv) {
     scene.updateMatrixWorld(true);
     const lente = new THREE.Vector3(-.1, 0, -.23).applyMatrix4(out.anim.proiettore.matrixWorld);   // ottica (il modello guarda verso -Y in Blender = +Z in three.js, ruotato di 180°)
-    const b = new THREE.Box3().setFromObject(out.schermi.tv), zS = b.max.z + .002;
-    const ang = [[b.min.x, b.min.y], [b.max.x, b.min.y], [b.max.x, b.max.y], [b.min.x, b.max.y]].map(([x, y]) => new THREE.Vector3(x, y, zS));
+    const b = new THREE.Box3().setFromObject(out.schermi.tv), sz = b.getSize(new THREE.Vector3());
+    // il telo è sottile in z (rivolto verso il portone) o, nella nuova pianta, sottile in x (appeso alla parete sinistra)
+    const ang = sz.x < sz.z ? [[b.min.z, b.min.y], [b.max.z, b.min.y], [b.max.z, b.max.y], [b.min.z, b.max.y]].map(([z, y]) => new THREE.Vector3(b.max.x + .002, y, z))
+      : [[b.min.x, b.min.y], [b.max.x, b.min.y], [b.max.x, b.max.y], [b.min.x, b.max.y]].map(([x, y]) => new THREE.Vector3(x, y, b.max.z + .002));
     const pos = [], t = [];
     for (let i = 0; i < 4; i++) { const a = ang[i], c = ang[(i + 1) % 4]; pos.push(...lente.toArray(), ...a.toArray(), ...c.toArray()); t.push(0, 1, 1); }   // t: 0 alla lente, 1 sul telo
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('t', new THREE.Float32BufferAttribute(t, 1));
     const fm = new THREE.ShaderMaterial({ uniforms: { forza: { value: .03 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'attribute float t; varying float vt; void main(){ vt = t; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform float forza; varying float vt; void main(){ gl_FragColor = vec4(vec3(.85, .9, 1.0) * forza * (1.0 - vt * .8), 1.0); }' });
-    const fascio = new THREE.Mesh(geo, fm); fascio.renderOrder = 2; scene.add(fascio); out.mat.fascio = fm;
+    const fascio = new THREE.Mesh(geo, fm); fascio.renderOrder = 2; (NUOVA ? sceneR : scene).add(fascio);   // già in coordinate del mondo out.mat.fascio = fm;
     // il fascio è solo luce: niente ombre a terra e niente occlusione ambientale (il GTAO salta le linee, quindi lo segno come tale; resta disegnato come mesh)
     fascio.userData.senzaOmbra = true; fascio.isLine = true;
   }
@@ -709,13 +754,13 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     const zoc2 = new THREE.Mesh(new THREE.BoxGeometry(len, .1, .06), M.acciaio); zoc2.position.set(x, .05, z); zoc2.rotation.y = ry; sceneR.add(zoc2);
   });
   // punti sul pavimento: ci si cammina cliccandoli
-  if (PASSI[ala]) PASSI[ala].forEach(p => {
+  for (const a3 of (NUOVA ? Object.keys(PASSI) : [ala])) if (PASSI[a3]) PASSI[a3].forEach(p => {
     const g = new THREE.Group(); g.position.set(p.pos[0], .02, p.pos[1]);
-    const anello = new THREE.Mesh(new THREE.RingGeometry(.26, .34, 40), new THREE.MeshBasicMaterial({ color: ala === 'luce' ? 0xc45cff : ala === 'atrio' ? 0xece8e1 : 0xff5b1f, transparent: true, opacity: .85, depthWrite: false }));
+    const anello = new THREE.Mesh(new THREE.RingGeometry(.26, .34, 40), new THREE.MeshBasicMaterial({ color: a3 === 'luce' ? 0xc45cff : a3 === 'atrio' ? 0xece8e1 : 0xff5b1f, transparent: true, opacity: .85, depthWrite: false }));
     const disco = new THREE.Mesh(new THREE.CircleGeometry(.26, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16, depthWrite: false }));
     anello.rotation.x = disco.rotation.x = -Math.PI / 2; g.add(anello, disco); g.userData.pulsa = true; sceneR.add(g); tag(g, p.id);
   });
-  if (ala === 'atrio') {                                   // parete con due porte: a sinistra In luce, a destra In soccorso
+  if (ala === 'atrio' && !NUOVA) {                                   // parete con due porte: a sinistra In luce, a destra In soccorso
     zona = 'atrio';
     const ZP = 3.0, DWd = 2.6, DHd = 3.4, XD = 5.4, XA = 8;   // atrio compatto: 16 x 10,6 m, chiuso ai lati
     const seg = (a, b) => wall(b - a, H, (a + b) / 2, H / 2, ZP, 0);
@@ -770,7 +815,104 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
       m.position.set(x, 4.25, z); m.rotation.y = ry; sceneR.add(m); tag(m, num === '01' ? 'quota' : 'cura'); };
     targa('01', 'In quota', 'At height', '#ff5b1f', (A0 + A1) / 2, ZT + .15, 0); targa('03', 'In cura', 'In care', '#ff4d6a', XL - .15, (P0 + P1) / 2, -Math.PI / 2);
   }
-  await Promise.all(jobs);   // anche gli arredi aggiunti qui sopra (scrivania e stampante dell'atrio) devono essere pronti prima di accendere gli schermi
+  if (NUOVA) {   // lavagna delle recensioni (js/recensioni.js) sulla parete sinistra dell'atrio, vicino al salottino: le ultime recensioni scritte col gesso
+    let elenco = [];
+    const g = new THREE.Group(); g.position.set(-5.38, 0, -8.2); g.rotation.y = Math.PI / 2;
+    const legno = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: .7 });
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.0, .06), legno); cornice.position.y = 1.7; g.add(cornice);
+    const vaschetta = new THREE.Mesh(new THREE.BoxGeometry(3.1, .05, .1), legno); vaschetta.position.set(0, .7, .07); g.add(vaschetta);
+    for (const [x, col] of [[-1.1, 0xf2efe6], [-.95, 0xf6c443], [1.2, 0xff9ab0]]) { const gs = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .09, 10), new THREE.MeshStandardMaterial({ color: col, roughness: .9 })); gs.rotation.z = Math.PI / 2; gs.position.set(x, .735, .08); g.add(gs); }
+    const tela = new THREE.Mesh(new THREE.PlaneGeometry(2.96, 1.86), new THREE.MeshStandardMaterial({ roughness: .95 })); tela.position.set(0, 1.7, .035); g.add(tela);
+    const gesso = (c, txt, x, y, size, font = 'Instrument Serif', col = 'rgba(244,241,232,.92)', it = true) => { c.font = `${it ? 'italic ' : ''}400 ${size}px "${font}"`; c.fillStyle = col; c.fillText(txt, x, y); };
+    const disegna = L => canvasTex(1480, 930, (c, w, h) => {
+      c.fillStyle = '#23302a'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }   // polvere di gesso
+      c.globalAlpha = .025; c.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(200 + Math.random() * 1100, 150 + Math.random() * 650, 160, 50, Math.random(), 0, 7); c.fill(); } c.globalAlpha = 1;   // cancellature
+      gesso(c, L ? 'How was your visit?' : 'Com\'è stata la visita?', 60, 110, 84);
+      c.strokeStyle = 'rgba(244,241,232,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(60, 135); c.quadraticCurveTo(500, 125, 900, 140); c.stroke();
+      if (!elenco.length) { gesso(c, L ? 'Be the first to leave a review:' : 'Lascia tu la prima recensione:', 60, 300, 56); gesso(c, L ? 'tap the board' : 'tocca la lavagna', 60, 380, 56, 'Instrument Serif', 'rgba(246,196,67,.95)'); return; }
+      elenco.slice(0, 4).forEach((r, i) => { const y = 230 + i * 170, txt = r.messaggio.length > 70 ? r.messaggio.slice(0, 68).trim() + '…' : r.messaggio;
+        gesso(c, '★'.repeat(r.stelle) + '☆'.repeat(5 - r.stelle), 60, y, 40, 'Archivo', 'rgba(246,196,67,.9)', false);
+        gesso(c, '«' + txt + '»', 60, y + 62, 46); gesso(c, '— ' + (r.nome || (L ? 'Visitor' : 'Visitatore')), 980, y + 62, 34, 'Instrument Serif', 'rgba(244,241,232,.65)'); });
+      gesso(c, L ? 'tap to read them all and write yours →' : 'tocca per leggerle tutte e scrivere la tua →', 60, h - 40, 36, 'Instrument Serif', 'rgba(246,196,67,.9)');
+    });
+    testo(tela, disegna);
+    out.lavagna = l => { elenco = Array.isArray(l) ? l : []; out.lingua(lingua); };   // ridisegna (main.js la chiama dopo il primo clic)
+    g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); sceneR.add(g); tag(g, 'recensioni');
+  }
+  if (NUOVA) {   // mappa "Sei qui" sulla parete sinistra dell'atrio, vicino all'ingresso
+    const MX0 = -23, MX1 = 33, MZ0 = -13, MZ1 = 13, QX = -5.38, QZ = 4.4;
+    const g = new THREE.Group(); g.position.set(QX, 0, QZ); g.rotation.y = Math.PI / 2;
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, .05), M.acciaio); cornice.position.y = 1.7; g.add(cornice);
+    const tela = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.5), new THREE.MeshStandardMaterial({ roughness: .5 })); tela.position.set(0, 1.7, .03); g.add(tela);
+    testo(tela, L => canvasTex(1600, 960, (c, w, h) => {
+      c.fillStyle = '#131417'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#ece8e1'; c.font = '800 62px Archivo'; c.fillText(L ? 'You are here' : 'Sei qui', 60, 100);
+      c.fillStyle = '#8a857d'; c.font = '500 26px "JetBrains Mono"'; c.fillText(L ? 'THE LAB · FLOOR PLAN' : 'IL LABORATORIO · PIANTA', 64, 145);
+      const ox = 70, oy = 190, sc = Math.min((w - 140) / (MX1 - MX0), (h - 250) / (MZ1 - MZ0)), X = x => ox + (x - MX0) * sc, Z = z => oy + (z - MZ0) * sc;
+      const area = (x0, z0, x1, z1, col, a = .9) => { c.globalAlpha = a; c.fillStyle = col; c.fillRect(X(x0), Z(z0), (x1 - x0) * sc, (z1 - z0) * sc); c.globalAlpha = 1; };
+      area(-23, -13, -5.5, 13, '#2a2036'); area(-5.5, -13, 5.5, 13, '#24262b'); area(5.5, -13, 23, 13, '#33231d'); area(23, -11, 33, -1.5, '#2b2b2f');
+      const zona = (x0, z0, x1, z1, col) => { c.globalAlpha = .55; c.fillStyle = col; c.beginPath(); c.roundRect(X(x0), Z(z0), (x1 - x0) * sc, (z1 - z0) * sc, 8); c.fill(); c.globalAlpha = 1; };
+      zona(-22.5, -12.5, -7.5, -7.5, '#c45cff'); zona(-22.5, -5, -18.5, 1.5, '#8f6ad0'); zona(-22.5, 6.5, -15.5, 12.5, '#ece8e1');
+      zona(-3.2, -6.4, 3.2, 0, '#6f80ff'); zona(4.2, 4, 5.3, 11.2, '#c9a47a'); zona(3.6, -11, 5.3, -7.8, '#9a7550'); zona(-5.3, -9.6, -4.4, -6.8, '#f6c443');
+      zona(6, -12.5, 22.5, -5.5, '#ff4d6a'); zona(23.5, -10.5, 32.5, -2, '#e5202e'); zona(5.7, 3, 7.4, 12, '#2fa84f'); zona(12.5, 2.5, 22.5, 12.5, '#ff5b1f');
+      c.strokeStyle = '#ece8e1'; c.lineWidth = 6; c.strokeRect(X(-23), Z(-13), 46 * sc, 26 * sc); c.strokeRect(X(23), Z(-11), 10 * sc, 9.5 * sc);
+      c.lineWidth = 4; for (const x of [-5.5, 5.5]) { c.beginPath(); c.moveTo(X(x), Z(-13)); c.lineTo(X(x), Z(-2)); c.moveTo(X(x), Z(2)); c.lineTo(X(x), Z(13)); c.stroke(); }
+      c.fillStyle = '#131417'; c.fillRect(X(-2.5), Z(13) - 5, 5 * sc, 10); c.fillRect(X(23) - 5, Z(-10), 10, 3.5 * sc);
+      const scritta = (t, x, z, col = '#ece8e1', f = '700 24px Archivo') => { c.fillStyle = col; c.font = f; c.textAlign = 'center'; c.fillText(t, X(x), Z(z)); c.textAlign = 'left'; };
+      const T2 = (it, en) => L ? en : it;
+      scritta('IN LUCE', -14.2, -1.5, '#d9a8ff', '800 34px Archivo'); scritta('IN SOCCORSO', 14.2, -1.5, '#ff9a6b', '800 34px Archivo');
+      scritta(T2('Siti web · scrivania', 'Websites · desk'), -15, -9.6); scritta(T2('Cinema', 'Cinema'), -20.5, -1.4); scritta(T2('Limbo', 'Photo set'), -19, 9.8, '#131417');
+      scritta(T2('Salottino', 'Lounge'), 0, -2.8); scritta(T2('Ingresso', 'Entrance'), 0, 12.2, '#ece8e1', '700 22px Archivo');
+      scritta(T2('In cura', 'In care'), 14.2, -8.6); scritta('Garage', 28, -6.2); scritta(T2('Zona in fune', 'Rope zone'), 17.5, 8); scritta('Boulder', 6.55, 2.3, '#9fd3a8', '600 20px Archivo');
+      // pallino "sei qui" e piccola legenda
+      c.fillStyle = '#d0342c'; c.beginPath(); c.arc(X(QX + .8), Z(QZ), 16, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke();
+      for (const [x, z] of [[4.75, 3.2], [-12.4, -10.3], [6.05, -3.4]]) { c.fillStyle = '#f6c443'; c.font = '700 30px Archivo'; c.textAlign = 'center'; c.fillText('★', X(x), Z(z) + 10); c.textAlign = 'left'; }
+      c.font = '500 22px "JetBrains Mono"'; c.fillStyle = '#8a857d'; c.fillText(T2('★ stampanti dei CV: atrio, In luce, In soccorso', '★ CV printers: lobby, In focus, In rescue'), 64, h - 28);
+    }));
+    g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); sceneR.add(g);
+  }
+  if (NUOVA) {   // ledwall: tutta la parete di fondo dell'atrio (11 x 6,2 m) con il video di presentazione (40 s, in loop, senza audio)
+    const v = document.createElement('video'); v.src = 'video/presentazione-atrio.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+    const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace;
+    const avvia = () => v.play().catch(() => {}); avvia(); addEventListener('pointerdown', avvia, { once: true });   // alcuni telefoni partono solo dopo un tocco
+    const LW = 10.9, LH = LW * 9 / 16, LY = .35;
+    const sg = new THREE.Group(); sg.position.set(0, 0, -12.86); sceneR.add(sg);
+    const cassa = new THREE.Mesh(new THREE.BoxGeometry(LW + .1, LH + .1, .12), new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: .6, metalness: .4 })); cassa.position.y = LY + LH / 2; sg.add(cassa);
+    const schermo = new THREE.Mesh(new THREE.PlaneGeometry(LW, LH), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, color: new THREE.Color(1.15, 1.15, 1.15) })); schermo.position.set(0, LY + LH / 2, .065); sg.add(schermo);
+    // griglia dei moduli LED (passo 2,5 mm visto da lontano: si vede solo da vicino) e giunti tra i pannelli da 50 x 50 cm
+    const pix = canvasTex(64, 64, (c, w) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, w); c.fillStyle = '#9a9a9a'; c.fillRect(0, 0, w, 10); c.fillRect(0, 0, 10, w); });
+    pix.wrapS = pix.wrapT = THREE.RepeatWrapping; pix.repeat.set(LW / .025, LH / .025);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(LW, LH), new THREE.MeshBasicMaterial({ map: pix, transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, depthWrite: false })); gr.position.set(0, LY + LH / 2, .067); sg.add(gr);
+    const gi = canvasTex(64, 64, (c, w) => { c.clearRect(0, 0, w, w); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, w, 2); c.fillRect(0, 0, 2, w); });
+    gi.wrapS = gi.wrapT = THREE.RepeatWrapping; gi.repeat.set(LW / .5, LH / .5);
+    const giunti = new THREE.Mesh(new THREE.PlaneGeometry(LW, LH), new THREE.MeshBasicMaterial({ map: gi, transparent: true, depthWrite: false })); giunti.position.set(0, LY + LH / 2, .068); sg.add(giunti);
+    out.schermi.atrio = schermo; out.anim.videoAtrio = v;
+  }
+  if (NUOVA) {   // terza stampante dei CV: In soccorso, accanto al boulder (le altre due: atrio e scrivania di In luce)
+    const ms = new THREE.Group(); ms.position.set(6.05, 0, -3.4); ms.rotation.y = Math.PI / 2; sceneR.add(ms);
+    add(SM + 'mobile-stampante.glb', [0, 0, 0], 0, { punto: 'stampante', in: ms }); add(SM + 'stampante.glb', [-.25, .72, 0], 0, { punto: 'stampante', in: ms });
+    add(DL + 'pianta-piccola.glb', [.36, .72, -.07], 0, { in: ms });
+  }
+  await Promise.all(jobs0);
+  await Promise.all(jobs);   // anche gli arredi aggiunti qui sopra
+  if (NUOVA) {   // nessuna pianta attraversa un muro: chi sfora viene spostata dentro la sua stanza
+    sceneR.updateMatrixWorld(true); const q = new THREE.Quaternion();
+    sceneR.traverse(o => { if (!o.userData.pianta) return; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); let dx = 0, dz = 0;
+      if (c.x > 23) return;   // garage
+      if (c.z > 13) {   // fuori, davanti alla facciata: la chioma non deve entrare nel muro (z 13). Prima la giro dal lato in cui sporge meno, poi se serve la rimpicciolisco un po'
+        if (c.x < -23 || c.x > 23) return; o.parent.updateMatrixWorld(true);
+        const dentro = () => { o.updateMatrixWorld(true); return 13.08 - new THREE.Box3().setFromObject(o).min.z; };
+        const r0 = o.rotation.y; let best = r0, bv = dentro();
+        for (let k = 1; k < 24 && bv > 0; k++) { o.rotation.y = r0 + k * Math.PI / 12; const v = dentro(); if (v < bv) { bv = v; best = o.rotation.y; } }
+        o.rotation.y = best; const pz = o.getWorldPosition(new THREE.Vector3()).z - 13.08;
+        if (bv > 0 && pz > 0) o.scale.multiplyScalar(Math.max(.75, pz / (pz + bv)));
+        const resto = dentro(); if (resto > 0 && resto < .3) o.position.z += resto;   // le ultime punte: pochi centimetri più in fuori
+        return; }
+      for (const xw of [-23, -5.5, 5.5, 23]) if (b.min.x < xw && b.max.x > xw && !(Math.abs(xw) === 5.5 && b.min.z > -2 && b.max.z < 2)) dx += c.x < xw ? xw - b.max.x - .12 : xw - b.min.x + .12;
+      for (const zw of [-13, 13]) if (b.min.z < zw && b.max.z > zw) dz += c.z < zw ? zw - b.max.z - .12 : zw - b.min.z + .12;
+      if (!dx && !dz) return; const v = new THREE.Vector3(dx, 0, dz); o.parent.getWorldQuaternion(q); v.applyQuaternion(q.invert()); o.position.add(v); });
+  }   // (anche scrivania e stampante dell'atrio devono essere pronte prima di accendere gli schermi)
   return out;
 
   // ------------------------------------------------------------ texture disegnate
