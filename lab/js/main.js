@@ -55,7 +55,7 @@ if (NUOVA) document.querySelector('#bar [data-go="cura"]')?.remove();   // nuova
 // lavagna delle recensioni nell'atrio: le ultime recensioni si caricano solo dopo il primo clic (privacy: niente collegamenti esterni prima)
 addEventListener('pointerdown', () => { const giro = () => ultime(4).then(l => W && W.lavagna && W.lavagna(l)).catch(() => {}); giro(); setInterval(giro, 120000); }, { once: true });
 const PORTE = { luce: ['Entra · In luce', 'Enter · In focus'], soccorso: ['Entra · In soccorso', 'Enter · In rescue'], atrio: ['Atrio', 'Lobby'] };
-const labelOf = id => { if (id === 'recensioni') return L ? 'Reviews' : 'Recensioni'; if (id === 'mappa') return L ? 'Map' : 'Mappa'; if (/^porta-/.test(id)) return tr(PORTE[id.slice(6)] || [id, id]); const p = PANNELLI[id]; if (!p) return id; const lab = tr(p.lab); return lab.replace(/^0\d · /, ''); };
+const labelOf = id => { if (id === 'recensioni') return L ? 'Reviews' : 'Recensioni'; if (id === 'mappa') return L ? 'Map' : 'Mappa'; if (NUOVA && id === 'bacheca') return L ? 'About me' : 'Chi sono'; if (NUOVA && id === 'salottino') return L ? 'Lounge and FAQ' : 'Salottino e domande'; if (/^porta-/.test(id)) return tr(PORTE[id.slice(6)] || [id, id]); const p = PANNELLI[id]; if (!p) return id; const lab = tr(p.lab); return lab.replace(/^0\d · /, ''); };
 
 // ------------------------------------------------------------ statistiche (Umami, senza cookie): solo azioni utili, mai dati personali
 const traccia = (nome, dati) => { try { window.umami?.track(nome, dati); } catch (e) {} };
@@ -451,7 +451,18 @@ function hit(e) {
   return h ? h.object.userData.punto : null;
 }
 let lastHover = 0;
-function hover(e) { const n = performance.now(); if (n - lastHover < 70 || !started) return; lastHover = n; canvas.classList.toggle('hover', !!hit(e)); for (const v of W.varchi || []) v.userData.su = v === varcoSu; }
+// etichetta accanto al puntatore: dice cosa si apre cliccando (oggetti, passaggi, mappa)
+const tip = document.createElement('div'); tip.className = 'glass mono'; tip.setAttribute('aria-hidden', 'true');
+tip.style.cssText = 'position:fixed;z-index:25;pointer-events:none;padding:6px 10px;border-radius:999px;color:#ece8e1;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid rgba(255,255,255,.18);opacity:0;transition:opacity .15s';
+document.body.appendChild(tip);
+canvas.addEventListener('pointerleave', () => { tip.style.opacity = 0; }); canvas.addEventListener('pointerdown', () => { tip.style.opacity = 0; });
+const nomeDi = k => k === 'casa' ? (L ? 'Lobby' : 'Atrio') : labelOf(k);
+function hover(e) {
+  const n = performance.now(); if (n - lastHover < 70 || !started) return; lastHover = n;
+  const k = hit(e); canvas.classList.toggle('hover', !!k); for (const v of W.varchi || []) v.userData.su = v === varcoSu;
+  const testo = k && k !== current && !fly ? nomeDi(k) : ''; tip.textContent = testo; tip.style.opacity = testo ? 1 : 0;
+  if (testo) { tip.style.left = Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 18) + 'px'; }
+}
 function pick(e) { if (!started) return; const k = hit(e); if (k) go(k); }
 
 // ------------------------------------------------------------ suoni (generati, nessun file)
@@ -713,7 +724,8 @@ function frame() {
     if (pano && (ALA !== 'tutti' || NUOVA) && !/^porta-/.test(h.p.id) && !['quota', 'luce', 'cura'].includes(h.p.id)) ok = ok && stanza(h.v.x, h.v.z) === stanza(cam.pos.x, cam.pos.z);
     else if (h.p.livello === 1) ok = ok && (current === 'casa' || (['quota', 'luce', 'cura'].includes(h.p.id) && h.p.id !== zona) || /^porta-/.test(h.p.id));
     else ok = ok && h.p.zona === zona && !(open && h.p.id === current);
-    if (NUOVA && ['quota', 'luce', 'cura'].includes(h.p.id)) ok = false;   // nuova pianta: niente pallini delle stanze, si passa dai varchi che si accendono
+    if (NUOVA && ['quota', 'luce', 'cura'].includes(h.p.id)) ok = false;
+    if (NUOVA && pano && ['faq', 'attestati'].includes(h.p.id)) ok = false;   // atrio: Chi sono, Salottino e domande, Curriculum, Recensioni (gli altri oggetti restano cliccabili)   // nuova pianta: niente pallini delle stanze, si passa dai varchi che si accendono
     if (h.p.id === 'telefono' && ring.on && started && !fly) ok = true;
     const dietro = proj.z > 1;
     let sx = (proj.x * .5 + .5) * innerWidth, sy = (-proj.y * .5 + .5) * innerHeight;

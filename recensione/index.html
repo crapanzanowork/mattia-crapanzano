@@ -45,7 +45,7 @@
   const apri = () => REC.scrivi(testi);
   document.getElementById('scrivi').onclick = apri;
   document.getElementById('leggi').onclick = () => REC.bacheca();
-  apri();
+  if (location.hash === '#bacheca') REC.bacheca(); else apri();   // dal sito classico: "Leggi tutte"
 </script>
 </body>
 </html>
