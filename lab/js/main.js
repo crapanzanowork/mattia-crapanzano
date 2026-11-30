@@ -55,7 +55,7 @@ if (NUOVA) document.querySelector('#bar [data-go="cura"]')?.remove();   // nuova
 // lavagna delle recensioni nell'atrio: le ultime recensioni si caricano solo dopo il primo clic (privacy: niente collegamenti esterni prima)
 addEventListener('pointerdown', () => { const giro = () => ultime(4).then(l => W && W.lavagna && W.lavagna(l)).catch(() => {}); giro(); setInterval(giro, 120000); }, { once: true });
 const PORTE = { luce: ['Entra · In luce', 'Enter · In focus'], soccorso: ['Entra · In soccorso', 'Enter · In rescue'], atrio: ['Atrio', 'Lobby'] };
-const labelOf = id => { if (id === 'recensioni') return L ? 'Reviews' : 'Recensioni'; if (/^porta-/.test(id)) return tr(PORTE[id.slice(6)] || [id, id]); const p = PANNELLI[id]; if (!p) return id; const lab = tr(p.lab); return lab.replace(/^0\d · /, ''); };
+const labelOf = id => { if (id === 'recensioni') return L ? 'Reviews' : 'Recensioni'; if (id === 'mappa') return L ? 'Map' : 'Mappa'; if (/^porta-/.test(id)) return tr(PORTE[id.slice(6)] || [id, id]); const p = PANNELLI[id]; if (!p) return id; const lab = tr(p.lab); return lab.replace(/^0\d · /, ''); };
 
 // ------------------------------------------------------------ statistiche (Umami, senza cookie): solo azioni utili, mai dati personali
 const traccia = (nome, dati) => { try { window.umami?.track(nome, dati); } catch (e) {} };
@@ -439,13 +439,19 @@ canvas.addEventListener('pointercancel', e => { fineDito(e); down = null; canvas
 // rotella: ci si allontana per vedere meglio intorno, senza cambiare sezione
 canvas.addEventListener('wheel', e => { if (!started) return; e.preventDefault(); zoomT = THREE.MathUtils.clamp(zoomT + e.deltaY * .0011, 0, 1); }, { passive: false });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let varcoSu = null;   // il passaggio sotto il puntatore, che si accende
 function hit(e) {
   if (!W) return null;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const h = ray.intersectObjects(W.cliccabili, false)[0]; return h ? h.object.userData.punto : null;
+  // solo gli oggetti della stanza in cui si è: niente clic attraverso i muri (le porte valgono sempre)
+  const s = stanza(cam.pos.x, cam.pos.z), h = ray.intersectObjects(W.cliccabili, false).find(h => /^porta-/.test(h.object.userData.punto) || h.object.userData.varco || stanza(h.point.x, h.point.z) === s);
+  varcoSu = h && h.object.userData.varco ? h.object : null;
+  if (varcoSu) return varcoSu.userData.varco(cam.pos.x);   // passaggio tra due stanze: porta nell'altra
+  if (h && h.object.userData.mappa && current === 'mappa' && h.uv) return h.object.userData.mappa(h.uv.x, h.uv.y) || 'mappa';   // sulla mappa: si va al punto toccato
+  return h ? h.object.userData.punto : null;
 }
 let lastHover = 0;
-function hover(e) { const n = performance.now(); if (n - lastHover < 70 || !started) return; lastHover = n; canvas.classList.toggle('hover', !!hit(e)); }
+function hover(e) { const n = performance.now(); if (n - lastHover < 70 || !started) return; lastHover = n; canvas.classList.toggle('hover', !!hit(e)); for (const v of W.varchi || []) v.userData.su = v === varcoSu; }
 function pick(e) { if (!started) return; const k = hit(e); if (k) go(k); }
 
 // ------------------------------------------------------------ suoni (generati, nessun file)
@@ -686,6 +692,7 @@ function frame() {
   { const q = (t * 1.35 + .3) % 1, on2 = q < .07 || (q > .14 && q < .21) || (q > .5 && q < .57) ? 1 : 0;
     if (W.mat.lampeggiante2) W.mat.lampeggiante2.emissiveIntensity = 8 * on2; if (W.luci.vvf) W.luci.vvf.intensity = (110 + 150 * (1 - DAY)) * on2; }
   // telefono che vibra
+  for (const v of W.varchi || []) { const m = v.material, o = v.userData.su ? .32 : .05 + .03 * Math.sin(t * 2); m.opacity += (o - m.opacity) * Math.min(1, dt * 8); }   // varchi: appena visibili, accesi sotto il puntatore
   if (W.anim.telefono) { const r = ring.on && (t * 2.6) % 2.6 < .9; W.anim.telefono.userData.x0 ??= W.anim.telefono.position.x; W.anim.telefono.position.x = W.anim.telefono.userData.x0 + (r ? Math.sin(t * 90) * .003 : 0); W.anim.telefono.rotation.y = .38 + (r ? Math.sin(t * 70) * .05 : 0); disegnaTel(ring.on); }
   if (W.schermi.tv && (frameN++ % (MOBILE ? 4 : 2) === 0)) disegnaTV(t);
   // schermi che cambiano
@@ -706,6 +713,7 @@ function frame() {
     if (pano && (ALA !== 'tutti' || NUOVA) && !/^porta-/.test(h.p.id) && !['quota', 'luce', 'cura'].includes(h.p.id)) ok = ok && stanza(h.v.x, h.v.z) === stanza(cam.pos.x, cam.pos.z);
     else if (h.p.livello === 1) ok = ok && (current === 'casa' || (['quota', 'luce', 'cura'].includes(h.p.id) && h.p.id !== zona) || /^porta-/.test(h.p.id));
     else ok = ok && h.p.zona === zona && !(open && h.p.id === current);
+    if (NUOVA && ['quota', 'luce', 'cura'].includes(h.p.id)) ok = false;   // nuova pianta: niente pallini delle stanze, si passa dai varchi che si accendono
     if (h.p.id === 'telefono' && ring.on && started && !fly) ok = true;
     const dietro = proj.z > 1;
     let sx = (proj.x * .5 + .5) * innerWidth, sy = (-proj.y * .5 + .5) * innerHeight;

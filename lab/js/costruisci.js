@@ -840,37 +840,65 @@ export async function costruisci({ scene: sceneR, tl, gltf, mobile, fonts, lingu
     out.lavagna = l => { elenco = Array.isArray(l) ? l : []; out.lingua(lingua); };   // ridisegna (main.js la chiama dopo il primo clic)
     g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); sceneR.add(g); tag(g, 'recensioni');
   }
-  if (NUOVA) {   // mappa "Sei qui" sulla parete sinistra dell'atrio, vicino all'ingresso
-    const MX0 = -23, MX1 = 33, MZ0 = -13, MZ1 = 13, QX = -5.38, QZ = 4.4;
+  if (NUOVA) {   // mappa "Dove trovi cosa" sulla parete sinistra dell'atrio: ogni stanza dice cosa c'è, e toccando un punto ci si va (main.js, hit)
+    const MX0 = -23, MX1 = 33, MZ0 = -13, MZ1 = 13, QX = -5.38, QZ = 4.4, CW = 1600, CH = 960, OX = 70, OY = 175;
+    const SCM = Math.min((CW - 2 * OX) / (MX1 - MX0), (CH - OY - 40) / (MZ1 - MZ0)), X = x => OX + (x - MX0) * SCM, Z = z => OY + (z - MZ0) * SCM;
+    // stanze e punti di arrivo: [id del punto, x, z, etichetta it, en, lato dell'etichetta]
+    const STANZE = [
+      { x0: -23, z0: -13, x1: -5.5, z1: 13, col: '#c45cff', fondo: '#241b31', nome: ['In luce', 'In focus'], cosa: ['Foto, video e siti web', 'Photo, video and websites'], va: 'luce', tx: -14.2, tz: 2.6 },
+      { x0: -5.5, z0: -13, x1: 5.5, z1: 13, col: '#ece8e1', fondo: '#202227', nome: ['Atrio', 'Lobby'], cosa: ['Chi sono, CV e attestati', 'About me, CV, certificates'], va: 'casa', tx: 0, tz: 10.2 },
+      { x0: 5.5, z0: -13, x1: 23, z1: 13, col: '#ff7a45', fondo: '#2e1f19', nome: ['In soccorso', 'In rescue'], cosa: ['Fune, ambulanza, vigili del fuoco', 'Ropes, ambulance, fire brigade'], va: 'quota', tx: 14.2, tz: 2.9 },
+      { x0: 23, z0: -11, x1: 33, z1: -1.5, col: '#ff4d5e', fondo: '#2c1c1f', nome: ['Garage', 'Garage'], cosa: ['I mezzi 115 e 118', 'Fire truck and ambulance'], va: 'finestra', tx: 28, tz: -6.6 },
+    ];
+    const DEST = [
+      ['salottino', 0, -3.2, 'Salottino e domande', 'Lounge and FAQ', 0], ['recensioni', -5.2, -8.2, 'Recensioni', 'Reviews', 1], ['bacheca', -4.6, 7.4, 'Chi sono', 'About me', 1],
+      ['attestati', 5.2, 7.6, 'Attestati', 'Certificates', -1], ['stampante', 4.8, 3, 'Stampa il CV', 'Print my CV', -1],
+      ['scrivania', -14.2, -9.8, 'Siti web e contatti', 'Websites and contacts', 0], ['consulenza', -10.8, -4.1, 'Consulenza', 'Consulting', 1],
+      ['tv', -22.6, -1.8, 'Video di lavoro', 'Video work', 1], ['set', -22.4, 11.6, 'Set fotografico', 'Photo set', 1],
+      ['vvf', 14, -12.2, 'Vigili del fuoco', 'Fire brigade', 1], ['barella', 12.5, -8.1, 'Ambulanza', 'Ambulance', 1], ['divise', 14.7, -2.4, 'Le divise', 'Uniforms', 1],
+      ['struttura', 14.2, 8, 'Lavori su fune', 'Rope access', 1], ['sup', 6.7, 10.4, 'Tempo libero', 'Time off', 1],
+    ];
     const g = new THREE.Group(); g.position.set(QX, 0, QZ); g.rotation.y = Math.PI / 2;
     const cornice = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, .05), M.acciaio); cornice.position.y = 1.7; g.add(cornice);
     const tela = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.5), new THREE.MeshStandardMaterial({ roughness: .5 })); tela.position.set(0, 1.7, .03); g.add(tela);
-    testo(tela, L => canvasTex(1600, 960, (c, w, h) => {
+    // dal punto toccato sulla tela (uv) al punto del laboratorio: il punto di arrivo più vicino entro 3 m, altrimenti la stanza
+    tela.userData.mappa = (u, v) => {
+      const x = MX0 + (u * CW - OX) / SCM, z = MZ0 + ((1 - v) * CH - OY) / SCM;
+      let best = null, d0 = 3; for (const [id, dx, dz] of DEST) { const d = Math.hypot(dx - x, dz - z); if (d < d0) { d0 = d; best = id; } }
+      return best || (STANZE.find(s => x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) || {}).va || null;
+    };
+    testo(tela, L => canvasTex(CW, CH, (c, w, h) => {
+      const T2 = (it, en) => L ? en : it, sc = SCM;
       c.fillStyle = '#131417'; c.fillRect(0, 0, w, h);
-      c.fillStyle = '#ece8e1'; c.font = '800 62px Archivo'; c.fillText(L ? 'You are here' : 'Sei qui', 60, 100);
-      c.fillStyle = '#8a857d'; c.font = '500 26px "JetBrains Mono"'; c.fillText(L ? 'THE LAB · FLOOR PLAN' : 'IL LABORATORIO · PIANTA', 64, 145);
-      const ox = 70, oy = 190, sc = Math.min((w - 140) / (MX1 - MX0), (h - 250) / (MZ1 - MZ0)), X = x => ox + (x - MX0) * sc, Z = z => oy + (z - MZ0) * sc;
-      const area = (x0, z0, x1, z1, col, a = .9) => { c.globalAlpha = a; c.fillStyle = col; c.fillRect(X(x0), Z(z0), (x1 - x0) * sc, (z1 - z0) * sc); c.globalAlpha = 1; };
-      area(-23, -13, -5.5, 13, '#2a2036'); area(-5.5, -13, 5.5, 13, '#24262b'); area(5.5, -13, 23, 13, '#33231d'); area(23, -11, 33, -1.5, '#2b2b2f');
-      const zona = (x0, z0, x1, z1, col) => { c.globalAlpha = .55; c.fillStyle = col; c.beginPath(); c.roundRect(X(x0), Z(z0), (x1 - x0) * sc, (z1 - z0) * sc, 8); c.fill(); c.globalAlpha = 1; };
-      zona(-22.5, -12.5, -7.5, -7.5, '#c45cff'); zona(-22.5, -5, -18.5, 1.5, '#8f6ad0'); zona(-22.5, 6.5, -15.5, 12.5, '#ece8e1');
-      zona(-3.2, -6.4, 3.2, 0, '#6f80ff'); zona(4.2, 4, 5.3, 11.2, '#c9a47a'); zona(3.6, -11, 5.3, -7.8, '#9a7550'); zona(-5.3, -9.6, -4.4, -6.8, '#f6c443');
-      zona(6, -12.5, 22.5, -5.5, '#ff4d6a'); zona(23.5, -10.5, 32.5, -2, '#e5202e'); zona(5.7, 3, 7.4, 12, '#2fa84f'); zona(12.5, 2.5, 22.5, 12.5, '#ff5b1f');
+      c.fillStyle = '#ece8e1'; c.font = '800 60px Archivo'; c.fillText(T2('Dove trovi cosa', 'Where to find what'), OX, 92);
+      c.fillStyle = '#a9a39a'; c.font = '500 28px Archivo'; c.fillText(T2('Tocca un punto della mappa per andarci.', 'Tap a spot on the map to go there.'), OX, 138);
+      for (const s of STANZE) { c.fillStyle = s.fondo; c.fillRect(X(s.x0), Z(s.z0), (s.x1 - s.x0) * sc, (s.z1 - s.z0) * sc); }
       c.strokeStyle = '#ece8e1'; c.lineWidth = 6; c.strokeRect(X(-23), Z(-13), 46 * sc, 26 * sc); c.strokeRect(X(23), Z(-11), 10 * sc, 9.5 * sc);
       c.lineWidth = 4; for (const x of [-5.5, 5.5]) { c.beginPath(); c.moveTo(X(x), Z(-13)); c.lineTo(X(x), Z(-2)); c.moveTo(X(x), Z(2)); c.lineTo(X(x), Z(13)); c.stroke(); }
-      c.fillStyle = '#131417'; c.fillRect(X(-2.5), Z(13) - 5, 5 * sc, 10); c.fillRect(X(23) - 5, Z(-10), 10, 3.5 * sc);
-      const scritta = (t, x, z, col = '#ece8e1', f = '700 24px Archivo') => { c.fillStyle = col; c.font = f; c.textAlign = 'center'; c.fillText(t, X(x), Z(z)); c.textAlign = 'left'; };
-      const T2 = (it, en) => L ? en : it;
-      scritta('IN LUCE', -14.2, -1.5, '#d9a8ff', '800 34px Archivo'); scritta('IN SOCCORSO', 14.2, -1.5, '#ff9a6b', '800 34px Archivo');
-      scritta(T2('Siti web · scrivania', 'Websites · desk'), -15, -9.6); scritta(T2('Cinema', 'Cinema'), -20.5, -1.4); scritta(T2('Limbo', 'Photo set'), -19, 9.8, '#131417');
-      scritta(T2('Salottino', 'Lounge'), 0, -2.8); scritta(T2('Ingresso', 'Entrance'), 0, 12.2, '#ece8e1', '700 22px Archivo');
-      scritta(T2('In cura', 'In care'), 14.2, -8.6); scritta('Garage', 28, -6.2); scritta(T2('Zona in fune', 'Rope zone'), 17.5, 8); scritta('Boulder', 6.55, 2.3, '#9fd3a8', '600 20px Archivo');
-      // pallino "sei qui" e piccola legenda
-      c.fillStyle = '#d0342c'; c.beginPath(); c.arc(X(QX + .8), Z(QZ), 16, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke();
-      for (const [x, z] of [[4.75, 3.2], [-12.4, -10.3], [6.05, -3.4]]) { c.fillStyle = '#f6c443'; c.font = '700 30px Archivo'; c.textAlign = 'center'; c.fillText('★', X(x), Z(z) + 10); c.textAlign = 'left'; }
-      c.font = '500 22px "JetBrains Mono"'; c.fillStyle = '#8a857d'; c.fillText(T2('★ stampanti dei CV: atrio, In luce, In soccorso', '★ CV printers: lobby, In focus, In rescue'), 64, h - 28);
+      c.fillStyle = '#131417'; c.fillRect(X(-2.5), Z(13) - 5, 5 * sc, 10); c.fillRect(X(23) - 5, Z(-10), 10, 3.5 * sc);   // portone e porta del garage
+      c.textAlign = 'center';
+      for (const s of STANZE) {
+        c.fillStyle = s.col; c.font = '800 40px Archivo'; c.fillText(s.nome[L].toUpperCase(), X(s.tx), Z(s.tz));
+        c.fillStyle = '#c9c3ba'; c.font = '500 27px Archivo'; c.fillText(s.cosa[L], X(s.tx), Z(s.tz) + 34);
+      }
+      c.fillStyle = '#8a857d'; c.font = '600 20px "JetBrains Mono"'; c.fillText(T2('INGRESSO', 'ENTRANCE'), X(0), Z(13) + 30);
+      for (const [id, x, z, it, en, lato] of DEST) {
+        const s = STANZE.find(s => x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1);
+        c.fillStyle = s.col; c.beginPath(); c.arc(X(x), Z(z), 11, 0, 7); c.fill(); c.strokeStyle = '#131417'; c.lineWidth = 3; c.stroke();
+        c.fillStyle = '#ece8e1'; c.font = '600 27px Archivo'; c.textAlign = lato > 0 ? 'left' : lato < 0 ? 'right' : 'center'; c.fillText(L ? en : it, X(x) + lato * 20, Z(z) + (lato ? 8 : 40));
+      }
+      // sei qui
+      c.fillStyle = '#d0342c'; c.beginPath(); c.arc(X(QX + .6), Z(QZ), 15, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke();
+      c.fillStyle = '#ff8a7a'; c.font = '800 27px Archivo'; c.textAlign = 'left'; c.fillText(T2('Sei qui', 'You are here'), X(QX + .6) + 24, Z(QZ) + 8);
     }));
-    g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); sceneR.add(g);
+    g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); sceneR.add(g); tag(g, 'mappa');
+  }
+  if (NUOVA) {   // varchi tra le stanze (z -2..2, alti 4 m): una lastra di luce quasi invisibile che si accende sotto il puntatore e porta nell'altra stanza (main.js)
+    out.varchi = [[-5.5, '#c45cff', 'luce'], [5.5, '#ff7a45', 'quota']].map(([x, col, dentro]) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .05, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      m.position.set(x, 2, 0); m.rotation.y = Math.PI / 2; m.userData.varco = cx => (x < 0 ? cx > x : cx < x) ? dentro : 'casa';   // dall'atrio si entra, dall'altra parte si torna all'atrio
+      sceneR.add(m); if (on()) { m.userData.punto = dentro; out.cliccabili.push(m); } return m;
+    });
   }
   if (NUOVA) {   // ledwall: tutta la parete di fondo dell'atrio (11 x 6,2 m) con il video di presentazione (40 s, in loop, senza audio)
     const v = document.createElement('video'); v.src = 'video/presentazione-atrio.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';

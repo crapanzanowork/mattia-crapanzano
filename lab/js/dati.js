@@ -123,6 +123,7 @@ export const STAMPA = NUOVA ? { p: sposta('stampanteA', -7.527, 7.838), ry: 72 +
   VISTE.stampante = { pos: [sx + 1.2 * fx, 1.5, sz + 1.2 * fz], look: [sx, .98, sz] };
   VISTE.foglio = { pos: [sx + .683 * fx, 1.4, sz + .683 * fz], look: [sx + .326 * fx, .97, sz + .326 * fz] };   // primo piano sul CV appena stampato
   const ps = PUNTI_TUTTI.find(p => p.id === 'stampante'); ps.at = [sx, 1.4, sz]; if (ALA !== 'luce') { ps.zona = ''; ps.livello = 1; ps.colore = 'base'; } }   // nell'atrio il pallino si vede subito
+if (NUOVA) VISTE.mappa = { pos: [-3.3, 1.7, 4.4], look: [-5.38, 1.68, 4.4], portrait: { pos: [-1.2, 1.7, 4.4], look: [-5.38, 1.68, 4.4] } };   // la mappa "Sei qui" dell'atrio, da vicino
 if (NUOVA) PUNTI_TUTTI.push({ id: 'recensioni', zona: '', livello: 1, colore: 'base', at: [-5.2, 2.75, -8.2] });   // bacheca delle recensioni nell'atrio
 export const PUNTI = ALA === 'tutti' ? PUNTI_TUTTI : PUNTI_TUTTI.filter(p => ALA_DI(p.id) === ALA);
 // Le porte: un pallino con l'etichetta su ogni passaggio verso un altro ambiente (id 'porta-<ambiente>')
