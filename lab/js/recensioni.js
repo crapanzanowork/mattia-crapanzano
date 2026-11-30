@@ -11,7 +11,9 @@ const T = {
   titolo: ['Com\'è stata la visita?', 'How was your visit?'],
   sotto: ['Lascia un voto e due parole: le leggono tutti nella bacheca dell\'atrio.', 'Leave a rating and a few words: everyone can read them on the board in the lobby.'],
   nome: ['Il tuo nome (facoltativo)', 'Your name (optional)'],
-  msg: ['Cosa ti è piaciuto, cosa miglioreresti', 'What you liked, what you would improve'],
+  lavoro: ['Che lavoro abbiamo fatto insieme? Tutto il resto è facoltativo, tranne stelle e messaggio.', 'What did we work on together? Everything except stars and message is optional.'],
+  ruolo: ['Azienda o ruolo', 'Company or role'], citta: ['Città', 'City'],
+  msg: ['Com\'è andata? Cosa ti è piaciuto, cosa miglioreresti', 'How did it go? What you liked, what you would improve'],
   invia: ['Invia', 'Send'], dopo: ['Non ora', 'Not now'], bacheca: ['Leggi le recensioni', 'Read the reviews'],
   grazie: ['Grazie. La tua recensione è nella bacheca.', 'Thank you. Your review is on the board.'],
   stelle: ['Scegli da 1 a 5 stelle', 'Choose from 1 to 5 stars'], corto: ['Scrivi almeno qualche parola', 'Write at least a few words'],
@@ -23,6 +25,8 @@ const T = {
 };
 let L = 0;   // 0 italiano, 1 inglese
 const t = k => T[k][L];
+// lavori tra cui scegliere (stessi valori ammessi dal database)
+const LAVORI = { foto: ['Foto', 'Photo'], video: ['Video', 'Video'], sito: ['Sito web', 'Website'], fune: ['Lavori su fune', 'Rope access'], soccorso: ['Soccorso', 'Rescue'], assistenza: ['Assistenza', 'Care'], visita: ['Ho visitato il sito', 'I visited the website'] };
 const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'on') for (const [ev, f] of Object.entries(v)) e.addEventListener(ev, f); else if (k in e && k !== 'style') e[k] = v; else e.setAttribute(k, v); } e.append(...figli.filter(f => f != null)); return e; };
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
 
@@ -44,6 +48,9 @@ const CSS = `
 .rec-stelle button:focus-visible,.rec-foglio input:focus-visible,.rec-foglio textarea:focus-visible,.rec-azioni button:focus-visible{outline:2px solid #c45cff;outline-offset:2px}
 .rec-foglio input,.rec-foglio textarea{width:100%;box-sizing:border-box;background:#0b0c0f;border:1px solid #2a2b30;border-radius:10px;color:#ece8e1;font:16px Archivo,system-ui,sans-serif;padding:12px 14px;margin:0 0 10px}
 .rec-foglio textarea{min-height:110px;resize:vertical}
+.rec-chip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rec-chip button{border:1px solid #3a3b41;background:none;color:#ece8e1;border-radius:999px;padding:8px 13px;font:500 14px Archivo,system-ui,sans-serif;cursor:pointer}.rec-chip button.on{background:#ece8e1;color:#131417;border-color:#ece8e1}
+.rec-et{font-size:13px;color:#a9a39a;margin:2px 0 8px}.rec-riga{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.rec-card .l{display:inline-block;font:12px "JetBrains Mono",monospace;color:#c9a47a;margin-top:6px}
 .rec-conta{font:12px "JetBrains Mono",monospace;color:#6f6a63;text-align:right;margin:-6px 0 8px}
 .rec-errore{color:#ff8a7a;font-size:14px;min-height:20px;margin:0 0 8px}
 .rec-azioni{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -83,7 +90,12 @@ export function scrivi(o = {}) {   // o.titolo, o.sotto: testi diversi (es. la p
   voto = 0;
   const stelle = el('div', { class: 'rec-stelle', role: 'radiogroup', 'aria-label': t('stelle') });
   for (let i = 1; i <= 5; i++) stelle.append(el('button', { type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-label': `${i}/5`, textContent: '★', on: { click: () => { voto = i; [...stelle.children].forEach((b, j) => { b.classList.toggle('on', j < i); b.setAttribute('aria-checked', String(j === i - 1)); }); } } }));
-  const nome = el('input', { type: 'text', maxLength: 40, placeholder: t('nome'), autocomplete: 'given-name', 'aria-label': t('nome') });
+  let lavoro = null;
+  const chip = el('div', { class: 'rec-chip', role: 'group', 'aria-label': t('lavoro') });
+  for (const [k, v] of Object.entries(LAVORI)) chip.append(el('button', { type: 'button', 'aria-pressed': 'false', textContent: v[L], on: { click: e => { lavoro = lavoro === k ? null : k; [...chip.children].forEach(b => { const on = b === e.currentTarget && lavoro; b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', String(!!on)); }); } } }));
+  const nome = el('input', { type: 'text', maxLength: 40, placeholder: t('nome'), autocomplete: 'name', 'aria-label': t('nome') });
+  const ruolo = el('input', { type: 'text', maxLength: 60, placeholder: t('ruolo'), autocomplete: 'organization', 'aria-label': t('ruolo') });
+  const citta = el('input', { type: 'text', maxLength: 40, placeholder: t('citta'), autocomplete: 'address-level2', 'aria-label': t('citta') });
   const msg = el('textarea', { maxLength: 600, placeholder: t('msg'), 'aria-label': t('msg') });
   const conta = el('div', { class: 'rec-conta', textContent: '0/600' }); msg.addEventListener('input', () => conta.textContent = msg.value.length + '/600');
   const errore = el('div', { class: 'rec-errore', role: 'alert' });
@@ -95,18 +107,19 @@ export function scrivi(o = {}) {   // o.titolo, o.sotto: testi diversi (es. la p
     invia.disabled = true;
     try {
       const r = await fetch(URL_DB, { method: 'POST', headers: { apikey: CHIAVE, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ stelle: voto, nome: nome.value.trim() || null, messaggio: msg.value.trim(), lingua: L ? 'en' : 'it' }) });
-      if (!r.ok) { const j = await r.json().catch(() => ({})); errore.textContent = (T.err[j.message] || T.err.rete)[L]; invia.disabled = false; return; }
+        body: JSON.stringify({ stelle: voto, nome: nome.value.trim() || null, messaggio: msg.value.trim(), lingua: L ? 'en' : 'it', lavoro, ruolo: ruolo.value.trim() || null, citta: citta.value.trim() || null }) });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); errore.textContent = (T.err[j.message] || (j.code === '23514' ? T.err.link_non_ammessi : T.err.rete))[L]; invia.disabled = false; return; }
       ss.set('rec-fatto', '1');
       apri([el('h2', { textContent: t('grazie') }), el('div', { class: 'rec-azioni' }, el('button', { type: 'button', class: 'primo', textContent: t('bacheca'), on: { click: () => bacheca() } }), el('button', { type: 'button', textContent: t('chiudi'), on: { click: () => chiudi() } }))]);
     } catch { errore.textContent = T.err.rete[L]; invia.disabled = false; }
   };
-  apri([el('h2', { textContent: o.titolo?.[L] || t('titolo') }), el('p', { textContent: o.sotto?.[L] || t('sotto') }), stelle, nome, msg, conta, errore,
+  apri([el('h2', { textContent: o.titolo?.[L] || t('titolo') }), el('p', { textContent: o.sotto?.[L] || t('sotto') }), stelle, el('div', { class: 'rec-et', textContent: t('lavoro') }), chip, nome, el('div', { class: 'rec-riga' }, ruolo, citta), msg, conta, errore,
     el('div', { class: 'rec-azioni' }, invia, el('button', { type: 'button', textContent: t('dopo'), on: { click: () => chiudi() } }), el('button', { type: 'button', textContent: t('bacheca'), on: { click: () => bacheca() } })),
     el('div', { class: 'rec-nota' }, t('privacy') + ' ', el('a', { href: '/privacy/', textContent: t('pLink') }), '.')]);
 }
 
 // ---------------------------------------------------------------- la bacheca da sfogliare (si aggiorna da sola ogni 30 secondi mentre è aperta)
+const chi = r => [r.nome || t('anonimo'), [r.ruolo, r.citta].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
 export async function bacheca() {
   let pagina = 0, tutte = [], timer = 0;
   const media = el('div', { class: 'rec-media', textContent: t('carica') }), lista = el('div', { class: 'rec-lista' });
@@ -117,12 +130,12 @@ export async function bacheca() {
     if (n) { const m = tutte.reduce((s, r) => s + r.stelle, 0) / n; media.textContent = `★ ${m.toFixed(1).replace('.', L ? '.' : ',')} ${t('media')} · ${n} ${n === 1 ? (L ? 'review' : 'recensione') : t('rec')}`; } else media.textContent = '';
     lista.replaceChildren(...(n ? tutte.slice(pagina * PER_PAGINA, (pagina + 1) * PER_PAGINA).map((r, i) => {
       const d = new Date(r.creato).toLocaleDateString(L ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
-      return el('article', { class: 'rec-card', style: `--r:${((r.id * 37) % 5 - 2) * .4}deg` }, el('div', { class: 's', textContent: '★'.repeat(r.stelle) + '☆'.repeat(5 - r.stelle), 'aria-label': `${r.stelle}/5` }), el('p', { class: 'm', textContent: r.messaggio }), el('div', { class: 'n', textContent: `${r.nome || t('anonimo')} · ${d}` }));
+      return el('article', { class: 'rec-card', style: `--r:${((r.id * 37) % 5 - 2) * .4}deg` }, el('div', { class: 's', textContent: '★'.repeat(r.stelle) + '☆'.repeat(5 - r.stelle), 'aria-label': `${r.stelle}/5` }), el('p', { class: 'm', textContent: r.messaggio }), el('div', { class: 'n', textContent: chi(r) + ` · ${d}` }), LAVORI[r.lavoro] ? el('span', { class: 'l', textContent: r.lavoro === 'visita' ? (L ? 'Visited the website' : 'Ha visitato il sito') : LAVORI[r.lavoro][L] }) : null);
     }) : [el('p', { textContent: t('vuota') })]));
     info.textContent = `${pagina + 1} / ${pag}`; prec.disabled = pagina === 0; succ.disabled = pagina >= pag - 1; nav.style.display = pag > 1 ? '' : 'none';
   };
   const carica = async () => {
-    try { const r = await fetch(URL_DB + '?select=id,creato,stelle,nome,messaggio&order=creato.desc&limit=500', { headers: { apikey: CHIAVE } }); if (!r.ok) throw 0; tutte = await r.json(); disegna(); }
+    try { const r = await fetch(URL_DB + '?select=id,creato,stelle,nome,messaggio,lavoro,ruolo,citta&order=creato.desc&limit=500', { headers: { apikey: CHIAVE } }); if (!r.ok) throw 0; tutte = await r.json(); disegna(); }
     catch { if (!tutte.length) media.textContent = t('nonCarica'); }
   };
   prec.onclick = () => { pagina--; disegna(); }; succ.onclick = () => { pagina++; disegna(); };
@@ -146,6 +159,6 @@ export function avviaRecensioni({ lingua = 0 } = {}) {
 
 // ultime n recensioni visibili (per la lavagna dell'atrio)
 export async function ultime(n = 4) {
-  const r = await fetch(URL_DB + `?select=id,creato,stelle,nome,messaggio&order=creato.desc&limit=${n}`, { headers: { apikey: CHIAVE } });
+  const r = await fetch(URL_DB + `?select=id,creato,stelle,nome,messaggio,lavoro,ruolo,citta&order=creato.desc&limit=${n}`, { headers: { apikey: CHIAVE } });
   if (!r.ok) throw new Error('recensioni'); return r.json();
 }
