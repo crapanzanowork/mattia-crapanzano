@@ -82,7 +82,7 @@ function rigaFile(f, key) {
   if (f.stato) v.append(el('span', 'stato', f.stato));
   let b;
   if (f.id) {
-    b = bottone(f.web ? 'pill' : 'pill pieno', 'Scarica', () => scarica(f, key, b));
+    b = bottone(f.web ? 'pill' : 'pill pieno', 'Scarica', () => f.scelte ? guarda(f, key, b) : scarica(f, key, b));   // con le scelte si sceglie prima, nella vista
     b.title = f.nome + ' · ' + peso(f.peso);
   }
   if (f.web) {
@@ -329,7 +329,25 @@ async function guarda(d, key, b) {
       r.lastElementChild.textContent = '→';
       r.addEventListener('click', () => p.scrollIntoView({ behavior: 'smooth' }));
     }
-    if (firma) {
+    if (d.scelte) {
+      // prima la scelta (es. il modo di pagare), poi il PDF con la casella già segnata
+      const f = el('div', 'firma'), op = el('div', 'scelte'), caselle = prev.querySelectorAll('.cb');
+      let sc = null;
+      f.append(el('p', '', 'Scegli come vuoi pagare, poi scarica il PDF con la scelta già segnata, firmalo dove indicato e rimandamelo per email.'));
+      const pdf = bottone('pill pieno', 'Scarica PDF', () => sc && scarica(sc, key, pdf));
+      pdf.disabled = true;
+      d.scelte.forEach((s, i) => {
+        const o = bottone('scelta', s.etichetta, () => {
+          sc = s; pdf.disabled = false;
+          op.querySelectorAll('.scelta').forEach(x => x.setAttribute('aria-pressed', x === o));
+          caselle.forEach((c, j) => c.classList.toggle('on', j === i));
+        });
+        o.setAttribute('aria-pressed', 'false');
+        op.append(o);
+      });
+      f.append(op, pdf);
+      prev.append(f);
+    } else if (firma) {
       const f = el('div', 'firma');
       f.append(el('p', '', 'Per accettare scarica il PDF, firmalo dove indicato e rimandamelo per email.'));
       const pdf = bottone('pill pieno', 'Scarica PDF', () => scarica(d, key, pdf));
@@ -338,7 +356,7 @@ async function guarda(d, key, b) {
     }
     const v = $('vista'), barra = el('div', 'barra'), t = el('div', 'testo');
     t.append(el('b', '', d.titolo), el('span', '', [d.progetto, d.dettaglio].filter(Boolean).join(' · ')));
-    const pdf = bottone('pill pieno', 'Scarica PDF', () => scarica(d, key, pdf));
+    const pdf = bottone('pill pieno', 'Scarica PDF', () => d.scelte ? prev.querySelector('.firma').scrollIntoView({ behavior: 'smooth', block: 'center' }) : scarica(d, key, pdf));
     barra.append(bottone('pill', '← Area', () => history.back()), t);
     if (d.id) barra.append(pdf);
     v.replaceChildren(barra, prev);
