@@ -100,6 +100,7 @@ body.largo main, body.largo .capo, body.largo .piede { max-width: 960px; }
 .prev .meta .val { color: var(--ink); font-weight: 650; margin-bottom: 8px; }
 .prev .meta .val .serif, .prev .to .serif { color: var(--ink-3); }
 .prev .to .who { color: var(--ink); font-weight: 750; }
+.prev .to img { display: block; width: 170px; max-width: 100%; margin-bottom: 12px; padding: 8px 12px; background: #fff; border-radius: 10px; }   /* logo del cliente in copertina: su fondo chiaro, i loghi scuri restano leggibili */
 .prev .index { margin-top: 24px; }
 .prev .index .row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .prev .index .t { color: var(--ink); font-size: 19px; font-weight: 700; }
@@ -129,6 +130,7 @@ body.largo main, body.largo .capo, body.largo .piede { max-width: 960px; }
 .prev .tbl td.n { color: var(--ink-3); font-size: 14.5px; }
 .prev .tbl .p { text-align: right; white-space: nowrap; padding-right: 0; }
 .prev .tbl td.p { color: var(--ink); font-weight: 700; }
+.prev .tbl .p + td, .prev .tbl .p + th { padding-left: 20px; }   /* colonna note dopo il prezzo */
 .prev .tbl td.c { width: 30px; }
 .prev .tbl .sub { display: block; color: var(--ink-3); font-size: 14px; }
 .prev .tbl tr.tot td { padding-top: 16px; border-top: 2px solid var(--ink-2); border-bottom: 0; color: var(--ink); font-size: 20px; font-weight: 800; }
@@ -191,3 +193,35 @@ body.largo main, body.largo .capo, body.largo .piede { max-width: 960px; }
   .barra { flex-wrap: wrap; }
   .barra .testo { order: -1; flex-basis: 100%; }
 }
+
+/* questionario: si compila nell'area e si salva da solo */
+.questionario { margin-top: 14px; display: grid; gap: 14px; }
+.qtesta { padding: 18px 20px; border: 1px solid rgba(196, 92, 255, .35); border-radius: 18px; background: linear-gradient(130deg, rgba(196, 92, 255, .12), rgba(255, 255, 255, .02) 60%); }
+.qtesta > p { margin: 0; }
+.qinfo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px !important; }
+.qinfo .k { color: var(--ink-2); }
+.salvataggio { margin-top: 10px !important; color: var(--ink-3); font-size: 14px; }
+.qsez { margin: 0; padding: 18px 20px 6px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, .03); min-width: 0; }
+.qsez legend { padding: 0 8px; margin-left: -8px; font: 500 12px "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--luce); }
+.domanda { padding: 12px 0 16px; border-top: 1px solid var(--line); }
+.domanda:first-of-type { border-top: 0; }
+.domanda .dt { display: block; margin: 0; font-size: 17px; font-weight: 600; color: var(--ink); }
+.domanda .aiuto { margin: 4px 0 0; color: var(--ink-3); font-size: 14px; }
+.domanda input[type=text], .domanda textarea { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .35); color: var(--ink); font: 400 16px Archivo, system-ui, sans-serif; resize: vertical; }
+.domanda input:focus, .domanda textarea:focus { outline: none; border-color: var(--luce); box-shadow: 0 0 0 3px rgba(196, 92, 255, .25); }
+.domanda :disabled { opacity: .5; }
+.opzioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.opz { position: relative; cursor: pointer; }
+.opz input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.opz span { display: inline-block; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); font-size: 15px; transition: background .2s, border-color .2s; }
+.opz input:checked + span { color: #fff; border-color: transparent; background: linear-gradient(120deg, #c85cff, #6f80ff); }
+.opz input:focus-visible + span { box-shadow: 0 0 0 3px rgba(196, 92, 255, .4); }
+.domanda input.altro { margin-top: 8px; }
+
+/* saluto con il logo del cliente, in un cerchio */
+.saluto { display: flex; align-items: center; gap: 18px; }
+.saluto .avatar { flex: none; width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 0 0 4px rgba(196, 92, 255, .18), 0 10px 28px rgba(0, 0, 0, .45); }
+.saluto h1 { margin: 0; }
+@media (max-width: 520px) { .saluto .avatar { width: 60px; height: 60px; } .saluto { gap: 14px; } }

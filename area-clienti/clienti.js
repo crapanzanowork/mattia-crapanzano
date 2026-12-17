@@ -109,16 +109,106 @@ function rigaFattura(x, key) {
   return v;
 }
 
+// questionario: le risposte si salvano online (Supabase) mentre il cliente scrive, con la chiave che arriva dentro l'area cifrata
+async function rpc(q, nome, corpo) {
+  const r = await fetch(q.url + '/rest/v1/rpc/' + nome, { method: 'POST', cache: 'no-store', keepalive: true,
+    headers: { apikey: q.apikey, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  if (!r.ok) throw new Error('rete');
+  return r.json();
+}
+const ora = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+function questionario(q) {
+  const box = el('div', 'questionario'), stato = el('p', 'salvataggio', 'Carico le risposte…'), conta = el('span', 'k');
+  let risposte = {}, timer = 0, inVolo = null;
+  const tutte = q.sezioni.flatMap(s => s.domande);
+  const piena = v => Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim());
+  const aggiornaConta = () => { conta.textContent = tutte.filter(d => piena(risposte[d.id]) || piena(risposte[d.id + '_altro'])).length + ' di ' + tutte.length + ' risposte'; };
+  async function salva() {
+    clearTimeout(timer);
+    stato.textContent = 'Salvo…';
+    const invio = inVolo = rpc(q, 'questionario_salva', { chiave: q.chiave, risposte });
+    try { const t = await invio; if (invio === inVolo) stato.textContent = 'Salvato il ' + ora(t); }
+    catch { if (invio === inVolo) { stato.textContent = 'Non riesco a salvare. Controlla la connessione: riprovo tra poco.'; timer = setTimeout(salva, 8000); } }
+  }
+  const cambia = (id, v) => { risposte[id] = v; aggiornaConta(); stato.textContent = 'Modifiche da salvare…'; clearTimeout(timer); timer = setTimeout(salva, 1200); };
+  addEventListener('beforeunload', e => { if (stato.textContent.startsWith('Modifiche')) { salva(); e.preventDefault(); } });
+
+  const testa = el('div', 'qtesta');
+  if (q.intro) testa.append(el('p', '', q.intro));
+  const info = el('p', 'qinfo');
+  if (q.scadenza) info.append(el('span', 'stato', 'Da completare entro il ' + giorno(q.scadenza)));
+  info.append(conta);
+  testa.append(info, stato);
+  box.append(testa);
+
+  const campi = [];
+  q.sezioni.forEach((s, i) => {
+    const f = el('fieldset', 'qsez');
+    f.append(el('legend', '', String(i + 1).padStart(2, '0') + ' · ' + s.titolo));
+    for (const d of s.domande) {
+      const w = el('div', 'domanda'), idc = 'q-' + d.id;
+      const et = el(d.tipo === 'scelta' || d.tipo === 'multi' ? 'p' : 'label', 'dt', d.testo);
+      if (et.tagName === 'LABEL') et.htmlFor = idc;
+      w.append(et);
+      if (d.aiuto) w.append(el('p', 'aiuto', d.aiuto));
+      if (d.tipo === 'scelta' || d.tipo === 'multi') {
+        const g = el('div', 'opzioni'), multi = d.tipo === 'multi';
+        g.setAttribute('role', multi ? 'group' : 'radiogroup');
+        g.setAttribute('aria-label', d.testo);
+        for (const o of d.opzioni) {
+          const l = el('label', 'opz'), x = el('input');
+          x.type = multi ? 'checkbox' : 'radio'; x.name = idc; x.value = o;
+          x.addEventListener('change', () => cambia(d.id, multi ? [...g.querySelectorAll('input:checked')].map(y => y.value) : o));
+          l.append(x, el('span', '', o));
+          g.append(l);
+          campi.push(() => { const v = risposte[d.id]; x.checked = multi ? Array.isArray(v) && v.includes(o) : v === o; });
+        }
+        w.append(g);
+        if (d.altro) {
+          const a = el('input', 'altro'); a.type = 'text'; a.placeholder = 'Altro…'; a.setAttribute('aria-label', d.testo + ' · altro');
+          a.addEventListener('input', () => cambia(d.id + '_altro', a.value));
+          campi.push(() => { a.value = risposte[d.id + '_altro'] || ''; });
+          w.append(a);
+        }
+      } else {
+        const x = el(d.tipo === 'lungo' ? 'textarea' : 'input');
+        if (x.tagName === 'INPUT') x.type = 'text'; else x.rows = 3;
+        x.id = idc;
+        x.addEventListener('input', () => cambia(d.id, x.value));
+        campi.push(() => { x.value = risposte[d.id] || ''; });
+        w.append(x);
+      }
+      f.append(w);
+    }
+    box.append(f);
+  });
+  box.querySelectorAll('input, textarea').forEach(x => { x.disabled = true; });
+  rpc(q, 'questionario_leggi', { chiave: q.chiave }).then(r => {
+    risposte = (r && r.risposte) || {};
+    campi.forEach(f => f());
+    box.querySelectorAll('input, textarea').forEach(x => { x.disabled = false; });
+    aggiornaConta();
+    stato.textContent = r && r.aggiornato ? 'Ultimo salvataggio il ' + ora(r.aggiornato) : 'Le risposte si salvano da sole mentre scrivi.';
+  }).catch(() => { stato.textContent = 'Non riesco a caricare le risposte. Ricarica la pagina tra poco.'; });
+  aggiornaConta();
+  return box;
+}
+
 function mostra(s, key) {
   const a = $('area');
   a.replaceChildren();
   const daSaldare = s.fatture.filter(x => !x.saldata), totale = daSaldare.reduce((n, x) => n + Number(x.importo || 0), 0);
 
   // benvenuto
-  a.append(el('p', 'k', s.azienda || s.nome));
+  const testa = el('div', 'saluto');
+  if (s.logo) { const i = el('img', 'avatar'); i.src = s.logo; i.alt = s.azienda || s.nome; testa.append(i); }
+  const nomi = el('div');
+  nomi.append(el('p', 'k', s.azienda || s.nome));
   const h = el('h1', '', 'Ciao ');
   h.append(el('em', '', s.saluto + '.'));
-  a.append(h);
+  nomi.append(h);
+  testa.append(nomi);
+  a.append(testa);
   if (s.benvenuto) a.append(el('p', 'lead', s.benvenuto));
   a.append(el('p', 'agg', 'Aggiornata il ' + s.aggiornata));
   const numeri = el('div', 'numeri');
@@ -129,6 +219,11 @@ function mostra(s, key) {
     numeri.append(c);
   }
   a.append(numeri);
+
+  if (s.questionario) {
+    a.append(titolo('Il nostro', 'questionario.'));
+    a.append(questionario(s.questionario));
+  }
 
   // progetti
   a.append(titolo('I nostri', 'progetti.'));
