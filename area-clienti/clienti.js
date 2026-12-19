@@ -67,6 +67,35 @@ function schede(nomi, disegna) {
   return box;
 }
 
+// caricamento del documento firmato: web app Google (clienti/caricamento/Codice.gs) che salva su Drive e manda le mail
+const CARICA_URL = 'https://script.google.com/macros/s/AKfycby-7g5Uq-MVi1PPjg5UH0jfM1ewYlZ5vmt4kKG6Qu038PWzPlV-VbiMZae-ylMOuveN/exec';
+const TIPI_OK = 'application/pdf,image/jpeg,image/png,image/heic';
+let suCaricati = null;   // mostra() la imposta: ridisegna i file quando arriva un caricamento nuovo
+const invia = corpo => fetch(CARICA_URL, { method: 'POST', body: JSON.stringify(corpo) }).then(r => r.json());   // text/plain: niente preflight
+// chiave = quella del cliente; titolo = nome del documento (null: il nome del file scelto) che finisce nelle mail e su Drive
+function caricaFile(chiave, titolo, v, stato, etichetta) {
+  const msg = el('p', 'caricato'), input = el('input');
+  input.type = 'file'; input.accept = TIPI_OK; input.hidden = true;
+  const b = bottone('pill pieno', etichetta, () => input.click());
+  const ricevuto = (l, t) => { const x = l.filter(c => c.titolo === t).pop(); if (x) { msg.textContent = 'Ricevuto il ' + x.quando + '. Ti ho mandato una mail di conferma.'; if (stato) stato.textContent = 'Firmato, ricevuto'; } };
+  if (titolo) invia({ azione: 'stato', chiave }).then(r => r.ok && ricevuto(r.caricati, titolo)).catch(() => {});
+  input.addEventListener('change', () => {
+    const file = input.files[0]; input.value = '';
+    if (!file) return;
+    if (!TIPI_OK.split(',').includes(file.type)) { msg.textContent = 'Carica un PDF oppure una foto (JPG, PNG o HEIC).'; return; }
+    if (file.size > 15 * 1048576) { msg.textContent = 'Il file pesa ' + peso(file.size) + ': il massimo è 15 MB.'; return; }
+    const t = titolo || file.name.replace(/\.[^.]+$/, '');
+    b.disabled = true; msg.textContent = 'Invio ' + file.name + '…';
+    const lettore = new FileReader();
+    lettore.onload = () => invia({ chiave, titolo: t, firmato: !!titolo, tipo: file.type, dati: lettore.result.split(',')[1] })
+      .then(r => { if (!r.ok) throw r.errore; ricevuto(r.caricati, t); if (suCaricati) suCaricati(r.caricati); })
+      .catch(e => { msg.textContent = e === 'troppi' ? 'Oggi hai già caricato molti file: riprova domani o scrivimi.' : 'Non è arrivato. Riprova, oppure mandamelo per email.'; })
+      .finally(() => { b.disabled = false; });
+    lettore.readAsDataURL(file);
+  });
+  v.append(b, input, msg);
+}
+
 function rigaFile(f, key) {
   const v = el('div', 'voce'), t = el(f.web ? 'button' : 'div', 'testo');
   // copertina: la prima pagina del PDF, oppure il tipo di file
@@ -93,12 +122,35 @@ function rigaFile(f, key) {
   }
   if (b) v.append(b);
   if (f.link) v.append(fuori(el('a', 'pill', 'Apri'), f.link));
+  if (f.carica) caricaFile(f.carica, f.titolo, v, v.querySelector('.stato'), 'Carica firmato');
   if (cop.tagName === 'BUTTON') {
     cop.type = 'button';
     cop.setAttribute('aria-label', (f.web ? 'Guarda ' : 'Scarica ') + f.titolo);
     cop.addEventListener('click', () => f.web ? guarda(f, key, cop) : scarica(f, key, b));
   }
   return v;
+}
+function rigaCaricato(f, chiave) {
+  const v = el('div', 'voce'), t = el('div', 'testo'), cop = el('button', 'cop'), et = el('div', 'etichette');
+  cop.type = 'button'; cop.setAttribute('aria-label', 'Scarica ' + f.titolo);
+  cop.append(el('span', '', f.nome.split('.').pop()));
+  et.append(el('span', 'chi te', 'Da te'));
+  t.append(et, el('b', '', f.titolo), el('span', '', 'Caricato il ' + f.quando));
+  const b = bottone('pill pieno', 'Scarica', () => riscarica(f, chiave, b));
+  cop.addEventListener('click', () => riscarica(f, chiave, b));
+  v.append(cop, t, b);
+  return v;
+}
+async function riscarica(f, chiave, b) {
+  const prima = b.textContent;
+  b.disabled = true; b.textContent = 'Apro…';
+  try {
+    const r = await invia({ azione: 'scarica', chiave, id: f.fileCaricato });
+    if (!r.ok) throw r.errore;
+    salva(new Blob([Uint8Array.from(atob(r.dati), c => c.charCodeAt(0))], { type: r.tipo }), r.nome);
+    b.textContent = prima;
+  } catch { b.textContent = 'Riprova'; }
+  b.disabled = false;
 }
 function rigaFattura(x, key) {
   const v = el('div', 'voce fattura'), t = el('div', 'testo');
@@ -244,20 +296,37 @@ function mostra(s, key) {
 
   // file
   a.append(titolo('I nostri', 'file.'));
-  const mie = s.file.filter(f => f.da !== 'te'), tue = s.file.filter(f => f.da === 'te');
-  const novitaMie = mie.filter(f => !f.passato); if (novitaMie.length) recenti(novitaMie)[0].nuovo = true;   // l'ultimo file che ho mandato porta l'etichetta "Nuovo"
-  a.append(schede(['Recenti', 'Inviati da me · ' + mie.length, 'Inviati da te · ' + tue.length, 'Archivio · ' + s.file.length], i => {
-    const r = f => rigaFile(f, key);
-    if (i === 0) return lista(recenti(s.file).slice(0, 5), r, 'Ancora nessun file.');
-    if (i === 1) return lista(recenti(mie), r, 'Qui trovi quello che ti mando: preventivi, anteprime e consegne.');
-    if (i === 2) return lista(recenti(tue), r, 'Qui trovi quello che mi mandi tu: brief, loghi, font e materiali.');
-    if (!s.file.length) return vuoto("L'archivio si riempie progetto dopo progetto.");
-    const box = el('div');   // archivio: tutto, diviso per progetto
-    for (const p of [...new Set(s.file.map(f => f.progetto || 'Altro'))]) {
-      box.append(el('h3', 'gruppo', p), lista(recenti(s.file.filter(f => (f.progetto || 'Altro') === p)), r, ''));
-    }
-    return box;
-  }));
+  let caricati = [];   // i file caricati da qui: la lista arriva dalla web app, dopo
+  const blocco = el('div');
+  const disegnaFile = () => {
+    const tutti = [...s.file, ...caricati];
+    const mie = s.file.filter(f => f.da !== 'te'), tue = tutti.filter(f => f.da === 'te');
+    const novitaMie = mie.filter(f => !f.passato); if (novitaMie.length) recenti(novitaMie)[0].nuovo = true;   // l'ultimo file che ho mandato porta l'etichetta "Nuovo"
+    blocco.replaceChildren(schede(['Recenti', 'Inviati da me · ' + mie.length, 'Inviati da te · ' + tue.length, 'Archivio · ' + tutti.length], i => {
+      const r = f => f.fileCaricato ? rigaCaricato(f, s.carica) : rigaFile(f, key);
+      if (i === 0) return lista(recenti(tutti).slice(0, 5), r, 'Ancora nessun file.');
+      if (i === 1) return lista(recenti(mie), r, 'Qui trovi quello che ti mando: preventivi, anteprime e consegne.');
+      if (i === 2) return lista(recenti(tue), r, 'Qui trovi quello che mi mandi tu: brief, loghi, font e materiali.');
+      if (!tutti.length) return vuoto("L'archivio si riempie progetto dopo progetto.");
+      const box = el('div');   // archivio: tutto, diviso per progetto
+      for (const p of [...new Set(tutti.map(f => f.progetto || 'Altro'))]) {
+        box.append(el('h3', 'gruppo', p), lista(recenti(tutti.filter(f => (f.progetto || 'Altro') === p)), r, ''));
+      }
+      return box;
+    }));
+  };
+  disegnaFile();
+  a.append(blocco);
+  suCaricati = l => { caricati = l.map(x => ({ titolo: x.titolo, data: x.giorno, quando: x.quando, nome: x.nome || x.titolo, fileCaricato: x.id, da: 'te', progetto: 'Caricati da te' })).filter(x => x.fileCaricato); disegnaFile(); };
+  if (s.carica && CARICA_URL.startsWith('https:')) invia({ azione: 'stato', chiave: s.carica }).then(r => r.ok && suCaricati(r.caricati)).catch(() => {});
+
+  if (s.carica) {   // qualsiasi file per me: brief, loghi, documenti
+    const v = el('div', 'voce invio'), t = el('div', 'testo');
+    t.append(el('b', '', 'Mandami un file'), el('span', '', 'PDF o foto, fino a 15 MB. Ti arriva una mail quando lo ricevo.'));
+    v.append(t);
+    caricaFile(s.carica, null, v, null, 'Scegli il file');
+    a.append(v);
+  }
 
   // fatture
   a.append(titolo('Le', 'fatture.'));
@@ -293,13 +362,16 @@ function mostra(s, key) {
   window.scrollTo(0, 0);
 }
 
+function salva(blob, nome) {
+  const url = URL.createObjectURL(blob), x = el('a');
+  x.href = url; x.download = nome; document.body.append(x); x.click(); x.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 async function scarica(d, key, b) {
   const prima = b.textContent;
   b.disabled = true; b.textContent = 'Apro…';
   try {
-    const url = URL.createObjectURL(new Blob([await apri(d.id, key)], { type: d.tipo || 'application/pdf' }));
-    const x = el('a'); x.href = url; x.download = d.nome; document.body.append(x); x.click(); x.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    salva(new Blob([await apri(d.id, key)], { type: d.tipo || 'application/pdf' }), d.nome);
     b.textContent = prima;
   } catch { b.textContent = 'Riprova'; }
   b.disabled = false;

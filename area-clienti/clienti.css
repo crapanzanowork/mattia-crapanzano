@@ -236,3 +236,9 @@ body.largo main, body.largo .capo, body.largo .piede { max-width: 960px; }
 .prev .firma:has(.scelte) { flex-wrap: wrap; }
 .prev .firma:has(.scelte) p { flex-basis: 100%; }
 .prev .firma .scelte { margin: 0; flex: 1; }
+
+/* documento firmato caricato dal cliente */
+.voce { flex-wrap: wrap; }
+.voce .caricato { flex-basis: 100%; margin: 0; color: var(--ink-2, var(--ink)); font-size: 14px; }
+.voce .caricato:empty { display: none; }
+.voce.invio { margin-top: 14px; }
