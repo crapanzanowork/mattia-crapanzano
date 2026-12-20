@@ -50,7 +50,7 @@ function lista(voci, fai, seVuota) {
   voci.forEach(v => l.append(fai(v)));
   return l;
 }
-// linguette (Recenti, Inviati da me…): ognuna ridisegna il contenuto sotto
+// linguette (Recenti, Inviati da Mattia…): ognuna ridisegna il contenuto sotto
 function schede(nomi, disegna) {
   const box = el('div', 'linguette'), barra = el('div', 'schede'), corpo = el('div');
   barra.setAttribute('role', 'tablist');
@@ -302,7 +302,7 @@ function mostra(s, key) {
     const tutti = [...s.file, ...caricati];
     const mie = s.file.filter(f => f.da !== 'te'), tue = tutti.filter(f => f.da === 'te');
     const novitaMie = mie.filter(f => !f.passato); if (novitaMie.length) recenti(novitaMie)[0].nuovo = true;   // l'ultimo file che ho mandato porta l'etichetta "Nuovo"
-    blocco.replaceChildren(schede(['Recenti', 'Inviati da me · ' + mie.length, 'Inviati da te · ' + tue.length, 'Archivio · ' + tutti.length], i => {
+    blocco.replaceChildren(schede(['Recenti', 'Inviati da Mattia · ' + mie.length, 'Inviati da te · ' + tue.length, 'Archivio · ' + tutti.length], i => {
       const r = f => f.fileCaricato ? rigaCaricato(f, s.carica) : rigaFile(f, key);
       if (i === 0) return lista(recenti(tutti).slice(0, 5), r, 'Ancora nessun file.');
       if (i === 1) return lista(recenti(mie), r, 'Qui trovi quello che ti mando: preventivi, anteprime e consegne.');
