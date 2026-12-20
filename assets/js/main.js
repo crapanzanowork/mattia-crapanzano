@@ -743,13 +743,22 @@
     }, 6500);
   }
 
-  /* newsletter: una finestra dopo 15 secondi, una volta per visita (solo in italiano). Niente rete finché non si preme «Iscrivimi» */
-  const NL = {
+  /* newsletter: una finestra dopo 15 secondi, una volta per visita. Niente rete finché non si preme «Iscrivimi» */
+  const NL = (EN ? {
+    luce: ['Free gift', 'Your first consultation is free.', 'Join the newsletter and get a full consultation on photo, video or website, with a written report of what you need to reach the next level.'],
+    home: ['Free gift', 'Your next shoot starts here.', 'A portrait, your work, an event: join the newsletter and your first full consultation is free, with a written report of what you need to reach the next level.'],
+    cv: ['Newsletter', 'My CV, always up to date.', 'Join the newsletter: every time I add a course, a certification or a job, you get the new CV.']
+  } : {
     luce: ['In regalo', 'La prima consulenza è gratis.', 'Iscriviti alla newsletter e ti regalo una consulenza completa su foto, video o sito, con un report scritto di cosa ti serve per passare al livello successivo.'],
     home: ['In regalo', 'Il tuo prossimo shooting parte da qui.', 'Un ritratto, il tuo lavoro, un evento: iscriviti alla newsletter e la prima consulenza completa è gratis, con un report scritto di cosa ti serve per passare al livello successivo.'],
     cv: ['Newsletter', 'Il mio CV, sempre aggiornato.', 'Iscriviti alla newsletter: ogni volta che aggiungo un corso, un\'abilitazione o un lavoro ti arriva il CV nuovo.']
-  }[{ luce: 'luce', home: 'home' }[PAGE] || 'cv'];
-  let nlVisto = EN;
+  })[{ luce: 'luce', home: 'home' }[PAGE] || 'cv'];
+  const NT = EN
+    ? { email: 'Your email', iscrivi: 'Subscribe', attimo: 'One moment…', chiudi: 'Close', nota: 'You will get an email to confirm. Unsubscribe anytime.', info: 'Privacy', privacy: 'en/privacy/#newsletter',
+      fatto: 'Done. I sent you an email: press the button inside to confirm.', gia: 'You are already subscribed. Thank you.', errEmail: 'Check the email address.', err: 'I cannot subscribe you right now. Try again in a moment, or write to me.' }
+    : { email: 'La tua email', iscrivi: 'Iscrivimi', attimo: 'Un attimo…', chiudi: 'Chiudi', nota: 'Ti arriva una mail per confermare. Ti cancelli quando vuoi.', info: 'Informativa', privacy: 'privacy/#newsletter',
+      fatto: 'Fatto. Ti ho mandato una mail: premi il pulsante dentro per confermare.', gia: 'Sei già iscritto. Grazie.', errEmail: 'Controlla l\'indirizzo email.', err: 'Non riesco a iscriverti adesso. Riprova tra poco, o scrivimi.' };
+  let nlVisto = false;
   try { nlVisto = nlVisto || !!sessionStorage.getItem('nlVisto') || !!localStorage.getItem('nl'); } catch (e) { /* */ }
   if (!nlVisto && 'HTMLDialogElement' in window) setTimeout(() => {
     if (root.classList.contains('chat-open') || d.querySelector('dialog[open], .lb.is-open')) return;
@@ -757,9 +766,9 @@
     const dlg = d.createElement('dialog');
     dlg.className = 'nl';
     dlg.setAttribute('aria-labelledby', 'nl-t');
-    dlg.innerHTML = '<button class="nl__x" type="button" aria-label="Chiudi">×</button><p class="nl__eyebrow"></p><h2 class="nl__t" id="nl-t"></h2><p class="nl__p"></p>'
-      + '<form class="nl__f"><label class="sr-only" for="nl-e">La tua email</label><input id="nl-e" type="email" name="email" required autocomplete="email" placeholder="La tua email"><button class="btn btn--solid" type="submit">Iscrivimi</button></form>'
-      + '<p class="nl__nota">Ti arriva una mail per confermare. Ti cancelli quando vuoi. <a href="' + BASE + 'privacy/#newsletter">Informativa</a></p>';
+    dlg.innerHTML = '<button class="nl__x" type="button" aria-label="' + NT.chiudi + '">×</button><p class="nl__eyebrow"></p><h2 class="nl__t" id="nl-t"></h2><p class="nl__p"></p>'
+      + '<form class="nl__f"><label class="sr-only" for="nl-e">' + NT.email + '</label><input id="nl-e" type="email" name="email" required autocomplete="email" placeholder="' + NT.email + '"><button class="btn btn--solid" type="submit">' + NT.iscrivi + '</button></form>'
+      + '<p class="nl__nota">' + NT.nota + ' <a href="' + BASE + NT.privacy + '">' + NT.info + '</a></p>';
     [dlg.querySelector('.nl__eyebrow').textContent, dlg.querySelector('.nl__t').textContent, dlg.querySelector('.nl__p').textContent] = NL;
     body.append(dlg);
     dlg.tabIndex = -1;
@@ -773,20 +782,20 @@
     f.addEventListener('submit', e => {
       e.preventDefault();
       const b = f.querySelector('button');
-      b.disabled = true; b.textContent = 'Un attimo…';
+      b.disabled = true; b.textContent = NT.attimo;
       fetch('https://script.google.com/macros/s/AKfycby-7g5Uq-MVi1PPjg5UH0jfM1ewYlZ5vmt4kKG6Qu038PWzPlV-VbiMZae-ylMOuveN/exec',
-        { method: 'POST', body: JSON.stringify({ azione: 'newsletter', email: f.email.value.trim(), fonte: d.body.dataset.sector || 'home' }) })
+        { method: 'POST', body: JSON.stringify({ azione: 'newsletter', email: f.email.value.trim(), fonte: d.body.dataset.sector || 'home', lingua: EN ? 'en' : 'it' }) })
         .then(r => r.json())
         .then(r => {
           if (!r.ok) throw new Error(r.errore);
           try { localStorage.setItem('nl', '1'); } catch (e) { /* */ }
           f.remove();
-          nota.textContent = r.gia ? 'Sei già iscritto. Grazie.' : 'Fatto. Ti ho mandato una mail: premi il pulsante dentro per confermare.';
+          nota.textContent = r.gia ? NT.gia : NT.fatto;
           nota.classList.add('is-ok');
         })
         .catch(err => {
-          b.disabled = false; b.textContent = 'Iscrivimi';
-          nota.textContent = err.message === 'email' ? 'Controlla l\'indirizzo email.' : 'Non riesco a iscriverti adesso. Riprova tra poco, o scrivimi.';
+          b.disabled = false; b.textContent = NT.iscrivi;
+          nota.textContent = err.message === 'email' ? NT.errEmail : NT.err;
         });
     });
   }, 15000);
