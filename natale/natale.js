@@ -1,4 +1,4 @@
-// Albero di Natale: email -> si accende -> palline con i contenuti -> stella = estrazione vera (fatta dal server Supabase, 2%).
+// Albero di Natale: email -> si accende -> palline con i contenuti -> stella = estrazione vera (fatta dal server Supabase).
 'use strict';
 const API = 'https://cnqsoavryeinmfgefvaq.supabase.co/rest/v1/rpc/';
 const CHIAVE = 'sb_publishable_17ApFQcyM37KZ5WDUXha-A_MauwNc2r';   // chiave pubblica: può solo chiamare le due funzioni
@@ -98,6 +98,9 @@ function mostraPallina(i) {
 }
 
 // --- chiamate al server ---
+// Newsletter con doppia conferma: la mail parte dal Gmail di Mattia (Apps Script), chi conferma entra nel gruppo MailerLite «Natale 2026».
+const POSTA = 'https://script.google.com/macros/s/AKfycby-7g5Uq-MVi1PPjg5UH0jfM1ewYlZ5vmt4kKG6Qu038PWzPlV-VbiMZae-ylMOuveN/exec';
+const posta = (corpo) => fetch(POSTA, { method: 'POST', body: JSON.stringify(corpo) }).then((r) => r.json());   // text/plain: niente preflight
 async function rpc(nome, corpo) {
   const r = await fetch(API + nome, { method: 'POST', headers: { apikey: CHIAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
   const j = await r.json().catch(() => null);
@@ -132,6 +135,7 @@ $('#modulo').addEventListener('submit', async (e) => {
   try {
     const gettone = await rpc('natale_iscriviti', { p_email: email, p_newsletter: $('#newsletter').checked });
     salva({ gettone });
+    if ($('#newsletter').checked) posta({ azione: 'newsletter', email, fonte: 'natale' }).catch(() => {});   // mail di conferma: se fallisce, l'albero si accende lo stesso
     accendi(true);
   } catch (x) {
     err.textContent = x.message === 'chiuso' ? 'L\'albero è chiuso: si poteva giocare fino al 6 gennaio 2027.' : 'Non riesco a collegarmi. Riprova tra poco.';
@@ -192,14 +196,13 @@ const tick = () => {
 };
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) intro.remove();
 else {
-  film.defaultPlaybackRate = film.playbackRate = 0.75;   // più lento: le frasi si leggono con calma
   film.addEventListener('play', () => requestAnimationFrame(tick));
   film.addEventListener('ended', auguri);
   film.addEventListener('error', fineIntro, true);
   $('#salta').addEventListener('click', auguri);
   $('#entra').addEventListener('click', fineIntro);
   const p = film.play(); if (p) p.catch(fineIntro);   // autoplay bloccato: si entra subito nella pagina
-  setTimeout(auguri, 20000);                          // rete lenta: non tenere nessuno fermo
+  setTimeout(auguri, 25000);                          // rete lenta: non tenere nessuno fermo
 }
 
 disegna();

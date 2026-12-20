@@ -107,6 +107,7 @@ input[type=email]:focus{outline:2px solid #c85cff;outline-offset:2px}
 .link{display:inline-block;margin-top:16px;font-weight:600;text-decoration:none;border-bottom:1px solid var(--c)}
 .carta.grande .bottone{margin-top:20px}
 .regole{font-size:13px;margin-top:18px}
+.altro{display:block;margin-top:16px;font-size:15px;color:inherit;opacity:.8;text-underline-offset:3px}
 .codice{margin:18px auto 0;font:600 24px 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--tx);border:1px dashed #ffd27a;border-radius:12px;padding:14px;max-width:320px;user-select:all}
 .ruota{width:54px;height:54px;margin:10px auto 18px;border-radius:50%;border:3px solid var(--li);border-top-color:#ffd27a;animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}

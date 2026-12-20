@@ -742,4 +742,52 @@
       try { sessionStorage.setItem('chatSeen', '1'); } catch (e) { /* */ }
     }, 6500);
   }
+
+  /* newsletter: una finestra dopo 15 secondi, una volta per visita (solo in italiano). Niente rete finché non si preme «Iscrivimi» */
+  const NL = {
+    luce: ['In regalo', 'La prima consulenza è gratis.', 'Iscriviti alla newsletter e ti regalo una consulenza completa su foto, video o sito, con un report scritto di cosa ti serve per passare al livello successivo.'],
+    home: ['In regalo', 'Il tuo prossimo shooting parte da qui.', 'Un ritratto, il tuo lavoro, un evento: iscriviti alla newsletter e la prima consulenza completa è gratis, con un report scritto di cosa ti serve per passare al livello successivo.'],
+    cv: ['Newsletter', 'Il mio CV, sempre aggiornato.', 'Iscriviti alla newsletter: ogni volta che aggiungo un corso, un\'abilitazione o un lavoro ti arriva il CV nuovo.']
+  }[{ luce: 'luce', home: 'home' }[PAGE] || 'cv'];
+  let nlVisto = EN;
+  try { nlVisto = nlVisto || !!sessionStorage.getItem('nlVisto') || !!localStorage.getItem('nl'); } catch (e) { /* */ }
+  if (!nlVisto && 'HTMLDialogElement' in window) setTimeout(() => {
+    if (root.classList.contains('chat-open') || d.querySelector('dialog[open], .lb.is-open')) return;
+    try { sessionStorage.setItem('nlVisto', '1'); } catch (e) { /* */ }
+    const dlg = d.createElement('dialog');
+    dlg.className = 'nl';
+    dlg.setAttribute('aria-labelledby', 'nl-t');
+    dlg.innerHTML = '<button class="nl__x" type="button" aria-label="Chiudi">×</button><p class="nl__eyebrow"></p><h2 class="nl__t" id="nl-t"></h2><p class="nl__p"></p>'
+      + '<form class="nl__f"><label class="sr-only" for="nl-e">La tua email</label><input id="nl-e" type="email" name="email" required autocomplete="email" placeholder="La tua email"><button class="btn btn--solid" type="submit">Iscrivimi</button></form>'
+      + '<p class="nl__nota">Ti arriva una mail per confermare. Ti cancelli quando vuoi. <a href="' + BASE + 'privacy/#newsletter">Informativa</a></p>';
+    [dlg.querySelector('.nl__eyebrow').textContent, dlg.querySelector('.nl__t').textContent, dlg.querySelector('.nl__p').textContent] = NL;
+    body.append(dlg);
+    dlg.tabIndex = -1;
+    dlg.showModal();
+    dlg.focus();   // il fuoco sulla finestra, non sulla ×: niente anello e niente tastiera aperta sul telefono
+    const chiudi = () => { dlg.close(); dlg.remove(); };
+    dlg.querySelector('.nl__x').onclick = chiudi;
+    dlg.addEventListener('click', e => { if (e.target === dlg) chiudi(); });
+    dlg.addEventListener('cancel', e => { e.preventDefault(); chiudi(); });
+    const f = dlg.querySelector('form'), nota = dlg.querySelector('.nl__nota');
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const b = f.querySelector('button');
+      b.disabled = true; b.textContent = 'Un attimo…';
+      fetch('https://script.google.com/macros/s/AKfycby-7g5Uq-MVi1PPjg5UH0jfM1ewYlZ5vmt4kKG6Qu038PWzPlV-VbiMZae-ylMOuveN/exec',
+        { method: 'POST', body: JSON.stringify({ azione: 'newsletter', email: f.email.value.trim(), fonte: d.body.dataset.sector || 'home' }) })
+        .then(r => r.json())
+        .then(r => {
+          if (!r.ok) throw new Error(r.errore);
+          try { localStorage.setItem('nl', '1'); } catch (e) { /* */ }
+          f.remove();
+          nota.textContent = r.gia ? 'Sei già iscritto. Grazie.' : 'Fatto. Ti ho mandato una mail: premi il pulsante dentro per confermare.';
+          nota.classList.add('is-ok');
+        })
+        .catch(err => {
+          b.disabled = false; b.textContent = 'Iscrivimi';
+          nota.textContent = err.message === 'email' ? 'Controlla l\'indirizzo email.' : 'Non riesco a iscriverti adesso. Riprova tra poco, o scrivimi.';
+        });
+    });
+  }, 15000);
 })();
