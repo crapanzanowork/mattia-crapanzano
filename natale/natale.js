@@ -1,0 +1,206 @@
+// Albero di Natale: email -> si accende -> palline con i contenuti -> stella = estrazione vera (fatta dal server Supabase, 2%).
+'use strict';
+const API = 'https://cnqsoavryeinmfgefvaq.supabase.co/rest/v1/rpc/';
+const CHIAVE = 'sb_publishable_17ApFQcyM37KZ5WDUXha-A_MauwNc2r';   // chiave pubblica: può solo chiamare le due funzioni
+const SALVA = 'natale26';                                         // gettone in localStorage, solo dopo che la persona ha lasciato l'email
+const NS = 'http://www.w3.org/2000/svg';
+
+const TIPI = {
+  s: ['Cosa offro', '#c85cff'],
+  a: ['Attestati', '#ffd27a'],
+  q: ['Come lavoro', '#ff4fd8'],
+  c: ['Ho lavorato con', '#6fd3ff'],
+};
+const PALLINE = [
+  ['s', 'Foto per eventi e aziende', 'Convention, lanci, festival, matrimoni. Momenti veri, senza pose forzate, con immagini pronte per comunicazione e social.', '/luce/foto-video/'],
+  ['c', 'Lorenzi Cleaning Service', 'Impresa di pulizie. Sito web su Wix.'],
+  ['a', 'IRATA Livello 1 e Modulo A', 'Tecnico su fune certificato, con l\'abilitazione per lavorare in quota in Italia. Sicurlive Group, ottobre 2026.', '/quota/'],
+  ['q', 'Osservare', 'Prima di agire guardo: la situazione, le persone, i rischi. Vale in quota e vale dietro la macchina fotografica.'],
+  ['s', 'Video, spot e reel', 'Dalla ripresa al montaggio e al color grading. Una sola produzione consegnata in 9:16, 4:5, 1:1 e 16:9.', '/luce/foto-video/'],
+  ['c', 'Alessio Burini', 'Artista circense. Sito web su Wix.'],
+  ['a', 'ITRA Livello 2', 'Tecnico di soccorso con corde, International Technical Rescue Association. Prevent, novembre 2026.', '/quota/'],
+  ['s', 'Siti web', 'Su Wix o su misura, con dominio intestato a te, pagine legali e manutenzione nel tempo.', '/luce/siti-web/'],
+  ['q', 'Restare lucido', 'Sotto pressione conta la calma. Mi hanno insegnato a mantenerla.'],
+  ['c', 'Michele Zoccari', 'Osteopata. Sito web su Wix e area clienti.'],
+  ['a', 'Operatore Socio Sanitario', 'Qualifica da 1.010 ore, votazione 92/100. Dieci anni di assistenza.', '/cura/'],
+  ['s', 'Riprese con il drone', 'Pilota con attestato europeo EASA A1/A3, categoria Open: immobili, cantieri, paesaggi, contenuti per brand.', '/luce/foto-video/'],
+  ['c', 'Onoranze funebri La Luce', 'Servizi funebri. Sito web su Wix.'],
+  ['q', 'Lavorare in squadra', 'Senza margine d\'errore, ognuno fa la sua parte e si fida dell\'altro.'],
+  ['a', 'Croce Rossa e vigili del fuoco', 'Soccorritore in ambulanza con la Croce Rossa Italiana e vigile del fuoco volontario a Verona.', '/cura/'],
+  ['c', 'Arked Partners', 'Dal 2025 al 2026 ho guidato la loro comunicazione: identità visiva, social, foto e video.'],
+  ['s', 'Social e pubblicità', 'Grafiche, piano editoriale e campagne su Meta e Google, coerenti con il sito.', '/luce/'],
+  ['a', 'Wix Partner', 'Partner Wix, livello Creativo.', '/luce/siti-web/'],
+  ['q', 'Un referente solo', 'Sito, foto, video e social dalla stessa persona: nessuno da rincorrere.'],
+  ['c', 'Festival della Missione', 'Contenuti visivi per un evento nazionale no-profit, dal 2022 al 2026.'],
+];
+
+const $ = (s) => document.querySelector(s);
+// le variabili CSS si impostano con setProperty: l'attributo style è bloccato dalla Content-Security-Policy
+const el = (tag, attr, vars) => { const n = document.createElementNS(NS, tag); for (const k in attr) n.setAttribute(k, attr[k]); for (const v in vars || {}) n.style.setProperty(v, vars[v]); return n; };
+
+// --- disegno dell'albero ---
+const APICE = 92, BASE = 540, MEZZA = 165;            // triangolo: apice (200,92), base larga 330
+const meta = (y) => (y - APICE) / (BASE - APICE) * MEZZA;
+function disegna() {
+  const sagoma = $('#sagoma'), luci = $('#luci'), pall = $('#palline');
+  // tre balze: prima la più bassa, così quelle sopra la coprono
+  [[270, 540, 1], [170, 400, .78], [92, 250, .55]].forEach(([t, b, k]) => {
+    const w = MEZZA * k;
+    sagoma.append(el('path', { d: `M200 ${t} L${200 + w} ${b} Q200 ${b + 18} ${200 - w} ${b} Z`, class: 'balza' }));
+  });
+  sagoma.append(el('rect', { x: 186, y: 548, width: 28, height: 34, rx: 4, class: 'tronco' }));
+  // ghirlanda a zig-zag con le lucine
+  let d = '', n = 0;
+  for (let i = 0; i < 7; i++) {
+    const y1 = 130 + i * 58, y2 = y1 + 40, s = i % 2 ? 1 : -1;
+    const a = [200 + s * meta(y1) * .82, y1], b = [200 - s * meta(y2) * .82, y2];
+    d += `${i ? 'L' : 'M'}${a[0]} ${a[1]} Q200 ${(a[1] + b[1]) / 2 + 22} ${b[0]} ${b[1]} `;
+    for (let j = 1; j < 10; j++) {
+      const t = j / 10, x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * 200 + t * t * b[0], y = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * ((a[1] + b[1]) / 2 + 22) + t * t * b[1];
+      luci.append(el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2, class: 'luce' }, { '--r': `${((n++ % 7) * .37).toFixed(2)}s` }));
+    }
+  }
+  luci.prepend(el('path', { d, class: 'filo' }));
+  // palline in file
+  const file = [1, 2, 3, 3, 4, 4, 3];
+  let k = 0;
+  file.forEach((q, r) => {
+    const y = 150 + r * 58, w = meta(y + 14) * .72;
+    for (let i = 0; i < q; i++) {
+      const x = q === 1 ? 200 : 200 - w + (2 * w) * i / (q - 1);
+      const [tipo, titolo] = PALLINE[k], col = TIPI[tipo][1];
+      const g = el('g', { class: 'pallina', tabindex: 0, role: 'button', 'aria-label': `${TIPI[tipo][0]}: ${titolo}`, 'data-i': k }, { '--c': col, '--d': `${(k * .06).toFixed(2)}s` });
+      g.append(el('line', { x1: x, y1: y - 22, x2: x, y2: y - 12, class: 'gancio' }));
+      g.append(el('circle', { cx: x, cy: y, r: 12.5, class: 'sfera' }));
+      g.append(el('circle', { cx: x - 4, cy: y - 4.5, r: 3.4, class: 'riflesso' }));
+      pall.append(g); k++;
+    }
+  });
+}
+
+// --- bigliettini ---
+let ultimoFocus = null;
+function apri(id) { ultimoFocus = document.activeElement; const b = $(id); b.hidden = false; b.querySelector('.chiudi').focus(); }
+function chiudi(b) { b.hidden = true; ultimoFocus && ultimoFocus.focus && ultimoFocus.focus(); }
+document.querySelectorAll('.bigliettino').forEach((b) => {
+  b.addEventListener('click', (e) => { if (e.target === b || e.target.closest('.chiudi')) chiudi(b); });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.bigliettino:not([hidden])').forEach(chiudi); });
+
+function mostraPallina(i) {
+  const [tipo, titolo, testo, link] = PALLINE[i];
+  $('#b-tipo').textContent = TIPI[tipo][0];
+  $('#bigliettino .carta').style.setProperty('--c', TIPI[tipo][1]);
+  $('#b-titolo').textContent = titolo;
+  $('#b-testo').textContent = testo;
+  const a = $('#b-link'); a.hidden = !link; if (link) { a.href = link; a.textContent = 'Scopri di più →'; }
+  apri('#bigliettino');
+}
+
+// --- chiamate al server ---
+async function rpc(nome, corpo) {
+  const r = await fetch(API + nome, { method: 'POST', headers: { apikey: CHIAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || 'rete');
+  return j;
+}
+
+function accendi(animato) {
+  document.body.classList.remove('spento');
+  document.body.classList.add(animato ? 'accensione' : 'acceso');
+  $('#porta').hidden = true; $('#acceso').hidden = false;
+  document.querySelectorAll('.pallina').forEach((p) => {
+    p.addEventListener('click', () => mostraPallina(+p.dataset.i));
+    p.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostraPallina(+p.dataset.i); } });
+  });
+  const st = $('#stella'); st.setAttribute('tabindex', 0);
+  const vai = () => { apri('#estrazione'); const s = salvato(); if (s && s.esito) esito(s.esito, true); };
+  st.addEventListener('click', vai);
+  $('#vai-stella').addEventListener('click', vai);
+  st.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(); } });
+}
+
+const salvato = () => { try { return JSON.parse(localStorage.getItem(SALVA)); } catch { return null; } };
+const salva = (o) => { try { localStorage.setItem(SALVA, JSON.stringify(o)); } catch { /* navigazione privata: pazienza */ } };
+
+$('#modulo').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#email').value.trim(), err = $('#errore'), btn = e.submitter || $('#modulo button');
+  err.textContent = '';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Controlla l\'email: sembra incompleta.'; return; }
+  btn.disabled = true; btn.textContent = 'Un attimo';
+  try {
+    const gettone = await rpc('natale_iscriviti', { p_email: email, p_newsletter: $('#newsletter').checked });
+    salva({ gettone });
+    accendi(true);
+  } catch (x) {
+    err.textContent = x.message === 'chiuso' ? 'L\'albero è chiuso: si poteva giocare fino al 6 gennaio 2027.' : 'Non riesco a collegarmi. Riprova tra poco.';
+  } finally { btn.disabled = false; btn.textContent = 'Accendi'; }
+});
+
+function esito(r, gia) {
+  $('#e-prima').hidden = true; $('#e-attesa').hidden = true; $('#e-esito').hidden = false;
+  const wa = $('#e-wa'), cod = $('#e-codice');
+  if (r.vinto) {
+    $('#e-k').textContent = gia ? 'Avevi già vinto' : 'Hai vinto';
+    $('#e-h').innerHTML = 'Il 30% è <em>tuo.</em>';
+    $('#e-p').textContent = 'Conserva questo codice: vale una volta, per la tua email, su uno shooting fotografico confermato entro il 31 marzo 2027.';
+    cod.hidden = false; cod.textContent = r.codice;
+    wa.hidden = false; wa.href = 'https://wa.me/393514658810?text=' + encodeURIComponent('Ciao Mattia, ho vinto il 30% su uno shooting fotografico: ' + r.codice);
+    document.body.classList.add('vittoria');
+  } else {
+    $('#e-k').textContent = gia ? 'Hai già partecipato' : 'Estrazione fatta';
+    $('#e-h').innerHTML = 'Questa volta <em>no.</em>';
+    $('#e-p').textContent = 'Grazie per aver acceso l\'albero. Buone feste, e se hai un progetto per il 2027 scrivimi.';
+    cod.hidden = true; wa.hidden = false; wa.href = 'https://wa.me/393514658810';
+  }
+}
+
+$('#estrai').addEventListener('click', async () => {
+  const s = salvato(); if (!s || !s.gettone) return;
+  $('#e-prima').hidden = true; $('#e-attesa').hidden = false;
+  const attesa = new Promise((ok) => setTimeout(ok, 1800));   // il tempo della suspense, il risultato è già deciso dal server
+  try {
+    const [r] = await Promise.all([rpc('natale_estrai', { p_token: s.gettone }), attesa]);
+    salva({ ...s, esito: r });
+    esito(r, r.gia);
+  } catch (x) {
+    $('#e-attesa').hidden = true; $('#e-prima').hidden = false;
+    $('#estrai').textContent = x.message === 'chiuso' ? 'Estrazione chiusa' : 'Riprova';
+  }
+});
+
+// intro: il video sale dalla base alla stella con tre frasi, in cima gli auguri e il pulsante per l'albero
+const intro = $('#intro'), film = $('#intro-video'), frasi = [...intro.querySelectorAll('.frase')];
+const fineIntro = () => {
+  if (!intro.isConnected || intro.classList.contains('via')) return;
+  intro.classList.add('via'); document.body.classList.add('dopo-intro');
+  setTimeout(() => intro.remove(), 1200);
+};
+const auguri = () => {
+  if (intro.classList.contains('fine')) return;
+  if (!film.ended) { film.pause(); intro.classList.add('saltato'); }   // «Salta»: al posto del video l'ultimo fotogramma, con la stella accesa
+  frasi.forEach((f) => f.classList.remove('vista'));
+  intro.classList.remove('buio'); intro.classList.add('fine');
+  $('#auguri').hidden = false; $('#entra').focus({ preventScroll: true });
+};
+const tick = () => {
+  const t = film.currentTime; let buio = false;
+  frasi.forEach((f) => { const v = t >= +f.dataset.da && t < +f.dataset.a; f.classList.toggle('vista', v); buio = buio || v; });
+  intro.classList.toggle('buio', buio);
+  if (!film.paused && !film.ended) requestAnimationFrame(tick);
+};
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) intro.remove();
+else {
+  film.defaultPlaybackRate = film.playbackRate = 0.75;   // più lento: le frasi si leggono con calma
+  film.addEventListener('play', () => requestAnimationFrame(tick));
+  film.addEventListener('ended', auguri);
+  film.addEventListener('error', fineIntro, true);
+  $('#salta').addEventListener('click', auguri);
+  $('#entra').addEventListener('click', fineIntro);
+  const p = film.play(); if (p) p.catch(fineIntro);   // autoplay bloccato: si entra subito nella pagina
+  setTimeout(auguri, 20000);                          // rete lenta: non tenere nessuno fermo
+}
+
+disegna();
+if (salvato() && salvato().gettone) accendi(false);
