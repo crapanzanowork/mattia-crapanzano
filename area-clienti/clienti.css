@@ -182,7 +182,7 @@ body.largo main, body.largo .capo, body.largo .piede { max-width: 960px; }
   .capo { flex-direction: row; align-items: center; }
   .entra { padding: 18px 14px; }
   .entra .riga { flex-direction: column; }
-  .entra input { font-size: 15px; letter-spacing: .05em; padding: 14px 12px; }
+  .entra input { font-size: 16px; letter-spacing: .04em; padding: 14px 12px; }   /* sotto 16px l'iPhone ingrandisce la pagina quando tocchi la casella */
   .entra .pill.pieno { justify-content: center; padding: 12px 22px; }
   .numeri { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .numero { padding: 12px; }
