@@ -78,6 +78,19 @@ function disegna() {
   });
 }
 
+// --- statistiche: Umami (anonimo, senza cookie, come il resto del sito) ---
+const traccia = (nome, dati) => { try { if (window.umami) umami.track(nome, dati); } catch { /* statistiche: mai bloccare la pagina */ } };
+let visibile = document.visibilityState === 'visible' ? Date.now() : 0, secondi = 0, uscita = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { visibile = Date.now(); return; }
+  if (visibile) secondi += (Date.now() - visibile) / 1000; visibile = 0;
+  if (!uscita) { uscita = true; traccia('natale-uscita', { secondi: Math.round(secondi), acceso: !document.body.classList.contains('spento') }); }   // una volta: il tempo passato sulla pagina
+});
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a'); if (!a) return;
+  traccia(a.id === 'e-wa' ? 'natale-whatsapp' : a.id === 'b-link' ? 'natale-pallina-link' : 'natale-sito', { dove: a.closest('[id]')?.id || '' });
+});
+
 // --- bigliettini ---
 let ultimoFocus = null;
 function apri(id) { ultimoFocus = document.activeElement; const b = $(id); b.hidden = false; b.querySelector('.chiudi').focus(); }
@@ -95,6 +108,7 @@ function mostraPallina(i) {
   $('#b-testo').textContent = testo;
   const a = $('#b-link'); a.hidden = !link; if (link) { a.href = link; a.textContent = 'Scopri di più →'; }
   apri('#bigliettino');
+  traccia('natale-pallina', { n: i + 1, titolo });
 }
 
 // --- chiamate al server ---
@@ -117,7 +131,7 @@ function accendi(animato) {
     p.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostraPallina(+p.dataset.i); } });
   });
   const st = $('#stella'); st.setAttribute('tabindex', 0);
-  const vai = () => { apri('#estrazione'); const s = salvato(); if (s && s.esito) esito(s.esito, true); };
+  const vai = () => { traccia('natale-stella'); apri('#estrazione'); const s = salvato(); if (s && s.esito) esito(s.esito, true); };
   st.addEventListener('click', vai);
   $('#vai-stella').addEventListener('click', vai);
   st.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(); } });
@@ -136,6 +150,7 @@ $('#modulo').addEventListener('submit', async (e) => {
     const gettone = await rpc('natale_iscriviti', { p_email: email, p_newsletter: $('#newsletter').checked });
     salva({ gettone });
     if ($('#newsletter').checked) posta({ azione: 'newsletter', email, fonte: 'natale' }).catch(() => {});   // mail di conferma: se fallisce, l'albero si accende lo stesso
+    traccia('natale-email', { newsletter: $('#newsletter').checked });
     accendi(true);
   } catch (x) {
     err.textContent = x.message === 'chiuso' ? 'L\'albero è chiuso: si poteva giocare fino al 6 gennaio 2027.' : 'Non riesco a collegarmi. Riprova tra poco.';
@@ -167,6 +182,7 @@ $('#estrai').addEventListener('click', async () => {
   try {
     const [r] = await Promise.all([rpc('natale_estrai', { p_token: s.gettone }), attesa]);
     salva({ ...s, esito: r });
+    traccia('natale-estrazione', { vinto: !!r.vinto, gia: !!r.gia });
     esito(r, r.gia);
   } catch (x) {
     $('#e-attesa').hidden = true; $('#e-prima').hidden = false;
@@ -183,6 +199,7 @@ const fineIntro = () => {
 };
 const auguri = () => {
   if (intro.classList.contains('fine')) return;
+  traccia(film.ended ? 'natale-intro-vista' : 'natale-intro-saltata', { secondo: Math.round(film.currentTime) });
   if (!film.ended) { film.pause(); intro.classList.add('saltato'); }   // «Salta»: al posto del video l'ultimo fotogramma, con la stella accesa
   frasi.forEach((f) => f.classList.remove('vista'));
   intro.classList.remove('buio'); intro.classList.add('fine');
@@ -200,10 +217,10 @@ else {
   film.addEventListener('ended', auguri);
   film.addEventListener('error', fineIntro, true);
   $('#salta').addEventListener('click', auguri);
-  $('#entra').addEventListener('click', fineIntro);
+  $('#entra').addEventListener('click', () => { traccia('natale-entra'); fineIntro(); });
   const p = film.play(); if (p) p.catch(fineIntro);   // autoplay bloccato: si entra subito nella pagina
   setTimeout(auguri, 25000);                          // rete lenta: non tenere nessuno fermo
 }
 
 disegna();
-if (salvato() && salvato().gettone) accendi(false);
+if (salvato() && salvato().gettone) { accendi(false); traccia('natale-ritorno'); }
