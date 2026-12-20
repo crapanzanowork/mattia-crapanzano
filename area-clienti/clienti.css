@@ -51,8 +51,10 @@ button.cop:hover, button.cop:focus-visible { transform: translateY(-2px) rotate(
 .stato.attesa { border-color: rgba(255, 91, 31, .5); color: #ff8a5c; }
 .fattura .importo { font-size: 18px; white-space: nowrap; }
 .vuoto { margin-top: 14px; padding: 18px; border: 1px dashed var(--line); border-radius: 18px; color: var(--ink-3); font-size: 15px; }
-.progetto { padding: 18px 20px; border: 1px solid rgba(196, 92, 255, .35); border-radius: 18px; background: linear-gradient(130deg, rgba(196, 92, 255, .12), rgba(255, 255, 255, .02) 60%); display: grid; gap: 4px; }
-.progetto .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.progetto { min-width: 0; padding: 18px 20px; border: 1px solid rgba(196, 92, 255, .35); border-radius: 18px; background: linear-gradient(130deg, rgba(196, 92, 255, .12), rgba(255, 255, 255, .02) 60%); display: grid; gap: 4px; }
+.progetto .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; }
+.progetto .top .k { min-width: 0; overflow-wrap: anywhere; }
+.progetto .top .stato { white-space: normal; max-width: 100%; }   /* stati lunghi («Chiuso: …») vanno a capo */   /* domini lunghi: senza questo la scheda esce dallo schermo del telefono */
 .progetto > b { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
 .progetto p { margin: 0; }
 .progetto .prossimo { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 2px; color: var(--ink); }
