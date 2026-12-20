@@ -405,7 +405,7 @@ async function guarda(d, key, b) {
       // prima la scelta (es. il modo di pagare), poi il PDF con la casella già segnata
       const f = el('div', 'firma'), op = el('div', 'scelte'), caselle = prev.querySelectorAll('.cb');
       let sc = null;
-      f.append(el('p', '', 'Scegli come vuoi pagare, poi scarica il PDF con la scelta già segnata, firmalo dove indicato e rimandamelo per email.'));
+      f.append(el('p', '', 'Scegli come vuoi pagare, poi scarica il PDF con la scelta già segnata, firmalo dove indicato e ' + (d.carica ? 'caricalo nell\'area con «Carica firmato».' : 'rimandamelo per email.')));
       const pdf = bottone('pill pieno', 'Scarica PDF', () => sc && scarica(sc, key, pdf));
       pdf.disabled = true;
       d.scelte.forEach((s, i) => {
@@ -421,7 +421,7 @@ async function guarda(d, key, b) {
       prev.append(f);
     } else if (firma) {
       const f = el('div', 'firma');
-      f.append(el('p', '', 'Per accettare scarica il PDF, firmalo dove indicato e rimandamelo per email.'));
+      f.append(el('p', '', 'Per accettare scarica il PDF, firmalo dove indicato e ' + (d.carica ? 'caricalo nell\'area con «Carica firmato».' : 'rimandamelo per email.')));
       const pdf = bottone('pill pieno', 'Scarica PDF', () => scarica(d, key, pdf));
       f.append(pdf);
       prev.append(f);
