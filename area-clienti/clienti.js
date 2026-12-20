@@ -456,8 +456,9 @@ async function entra(codice) {
     const { id, key } = await chiavi(codice);
     const s = JSON.parse(new TextDecoder().decode(await apri(id, key)));
     mostra(s, key);
-    // link dalle mail: …/#apri=<titolo-del-documento> apre subito quel documento dopo il codice
-    const vai = decodeURIComponent((location.hash.match(/^#apri=(.+)/) || [])[1] || '');
+    // link dalle mail: …/?apri=<titolo-del-documento> apre subito quel documento dopo il codice
+    // (niente #: Gmail sul telefono mostra l'avviso di reindirizzamento e lo perde)
+    const vai = new URLSearchParams(location.search).get('apri') || decodeURIComponent((location.hash.match(/^#apri=(.+)/) || [])[1] || '');
     const d = vai && s.file.find(f => f.web && slug(f.titolo) === vai);
     if (d) guarda(d, key, document.createElement('button'));
   } catch {
