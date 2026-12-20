@@ -103,7 +103,7 @@ function rigaFile(f, key) {
   if (f.img) { const i = el('img'); i.src = f.img; i.alt = ''; cop.append(i); }
   else cop.append(el('span', '', f.id ? f.nome.split('.').pop() : 'Link'));
   const et = el('div', 'etichette');
-  et.append(el('span', 'chi ' + f.da, f.da === 'te' ? 'Da te' : 'Da me'));
+  et.append(el('span', 'chi ' + f.da, f.da === 'te' ? 'Da te' : 'Da Mattia'));
   if (f.nuovo) et.append(el('span', 'nuovo', 'Nuovo'));
   t.append(et, el('b', '', f.titolo),
            el('span', '', [f.progetto, giorno(f.data), f.dettaglio].filter(Boolean).join(' · ')));
