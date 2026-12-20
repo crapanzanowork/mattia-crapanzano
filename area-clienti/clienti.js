@@ -446,13 +446,20 @@ function chiudi() {
 }
 addEventListener('popstate', () => { if (!$('vista').hidden) chiudi(); });
 
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 async function entra(codice) {
   const msg = $('msg'), btn = $('vai');
   if (norm(codice).length !== 20) { msg.textContent = 'Il codice ha 5 blocchi da 4 caratteri: controlla di averlo scritto per intero.'; return; }
   btn.disabled = true; btn.textContent = 'Apro…'; msg.textContent = '';
   try {
     const { id, key } = await chiavi(codice);
-    mostra(JSON.parse(new TextDecoder().decode(await apri(id, key))), key);
+    const s = JSON.parse(new TextDecoder().decode(await apri(id, key)));
+    mostra(s, key);
+    // link dalle mail: …/#apri=<titolo-del-documento> apre subito quel documento dopo il codice
+    const vai = decodeURIComponent((location.hash.match(/^#apri=(.+)/) || [])[1] || '');
+    const d = vai && s.file.find(f => f.web && slug(f.titolo) === vai);
+    if (d) guarda(d, key, document.createElement('button'));
   } catch {
     msg.textContent = 'Codice non riconosciuto. Controlla di averlo scritto per intero.';
   }
