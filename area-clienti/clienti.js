@@ -322,9 +322,9 @@ function mostra(s, key) {
 
   if (s.carica) {   // qualsiasi file per me: brief, loghi, documenti
     const v = el('div', 'voce invio'), t = el('div', 'testo');
-    t.append(el('b', '', 'Mandami un file'), el('span', '', 'PDF o foto, fino a 15 MB. Ti arriva una mail quando lo ricevo.'));
+    t.append(el('b', '', 'Carica il tuo file'), el('span', '', 'PDF o foto, fino a 15 MB.'));
     v.append(t);
-    caricaFile(s.carica, null, v, null, 'Scegli il file');
+    caricaFile(s.carica, null, v, null, 'Carica file');
     a.append(v);
   }
 
