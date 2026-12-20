@@ -77,7 +77,7 @@ function caricaFile(chiave, titolo, v, stato, etichetta) {
   const msg = el('p', 'caricato'), input = el('input');
   input.type = 'file'; input.accept = TIPI_OK; input.hidden = true;
   const b = bottone('pill pieno', etichetta, () => input.click());
-  const ricevuto = (l, t) => { const x = l.filter(c => c.titolo === t).pop(); if (x) { msg.textContent = 'Ricevuto il ' + x.quando + '. Ti ho mandato una mail di conferma.'; if (stato) stato.textContent = 'Firmato, ricevuto'; } };
+  const ricevuto = (l, t) => { const x = l.filter(c => c.titolo === t).pop(); if (x) { msg.textContent = 'Ricevuto il ' + x.quando + '. Ora è in revisione: gli aggiornamenti li trovi qui nella tua area.'; if (stato) stato.textContent = 'In revisione'; } };
   if (titolo) invia({ azione: 'stato', chiave }).then(r => r.ok && ricevuto(r.caricati, titolo)).catch(() => {});
   input.addEventListener('change', () => {
     const file = input.files[0]; input.value = '';
