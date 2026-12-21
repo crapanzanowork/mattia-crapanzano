@@ -38,10 +38,10 @@ const PALLINE = [
 const FOTO = {
   'Foto per eventi e aziende': '/assets/foto/luce/galleria/02.jpg',
   'Video, spot e reel': '/assets/foto/luce/sul-set.jpg',
-  'Siti web': '/assets/foto/luce/siti/crapanzano.jpg',
+  'Siti web': '/natale/siti/crapanzano.jpg',
   'Lorenzi Cleaning Service': '/assets/foto/luce/siti/lorenzi.jpg',
   'Alessio Burini': '/assets/foto/luce/siti/burini.jpg',
-  'Michele Zoccari': '/assets/foto/luce/siti/zoccari.jpg',
+  'Michele Zoccari': '/natale/siti/zoccari.jpg',
   'Onoranze funebri La Luce': '/assets/foto/luce/siti/laluce.jpg',
   'Arked Partners': '/assets/foto/luce/siti/arked.jpg',
 };
@@ -103,7 +103,7 @@ document.addEventListener('visibilitychange', () => {
 });
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a'); if (!a) return;
-  traccia(a.id === 'e-wa' ? 'natale-whatsapp' : a.id === 'b-link' ? 'natale-pallina-link' : 'natale-sito', { dove: a.closest('[id]')?.id || '' });
+  traccia(a.id === 'e-wa' ? 'natale-whatsapp' : 'natale-sito', { dove: a.closest('[id]')?.id || '' });
 });
 
 // --- bigliettini ---
@@ -116,13 +116,12 @@ document.querySelectorAll('.bigliettino').forEach((b) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.bigliettino:not([hidden])').forEach(chiudi); });
 
 function mostraPallina(i) {
-  const [tipo, titolo, testo, link] = PALLINE[i];
+  const [tipo, titolo, testo] = PALLINE[i];
   $('#b-tipo').textContent = TIPI[tipo][0];
   $('#bigliettino .carta').style.setProperty('--c', TIPI[tipo][1]);
   $('#b-titolo').textContent = titolo;
   const f = $('#b-foto'); f.hidden = !FOTO[titolo]; if (FOTO[titolo]) { f.src = FOTO[titolo]; f.alt = titolo; }
   $('#b-testo').textContent = testo;
-  const a = $('#b-link'); a.hidden = !link; if (link) { a.href = link; a.textContent = 'Scopri di più →'; }
   apri('#bigliettino');
   traccia('natale-pallina', { n: i + 1, titolo });
 }
@@ -147,14 +146,17 @@ function accendi(animato) {
   });
   const st = $('#stella'); st.setAttribute('tabindex', 0);
   const vai = () => {
-    traccia('natale-stella');
     const s = salvato(), dentro = !!(s && s.gettone);
+    if (Date.now() > CHIUSURA && !(s && s.esito)) return;   // estrazione chiusa: chi ha vinto ritrova comunque il suo codice
+    traccia('natale-stella');
     $('#e-email').hidden = dentro; $('#e-prima').hidden = !dentro || !!(s && s.esito);
     apri('#estrazione');
     if (!dentro) $('#email').focus(); else if (s.esito) esito(s.esito, true);
   };
   st.addEventListener('click', vai);
   $('#vai-stella').addEventListener('click', vai);
+  $('#fisso').addEventListener('click', vai);
+  rinomina();
   st.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(); } });
 }
 
@@ -175,7 +177,7 @@ $('#modulo').addEventListener('submit', async (e) => {
     if ($('#newsletter').checked) posta({ azione: 'newsletter', email, fonte: 'natale' }).catch(() => {});   // mail di conferma: se fallisce, l'albero si accende lo stesso
     traccia('natale-email', { newsletter: $('#newsletter').checked });
     document.body.classList.remove('stella-spenta'); document.body.classList.add('stella-accesa');
-    $('#e-email').hidden = true; $('#e-prima').hidden = false; $('#estrai').focus();
+    $('#e-email').hidden = true; $('#estrai').click();   // esito subito dopo l'email, senza secondo tocco
   } catch (x) {
     err.textContent = x.message === 'chiuso' ? 'L\'albero è chiuso: si poteva giocare fino al 6 gennaio 2027.' : 'Non riesco a collegarmi. Riprova tra poco.';
   } finally { btn.disabled = false; btn.textContent = 'Accendi'; }
@@ -211,6 +213,8 @@ $('#estrai').addEventListener('click', async () => {
   try {
     const [r] = await Promise.all([rpc('natale_estrai', { p_token: s.gettone }), attesa]);
     salva({ ...s, esito: r });
+    if (r.vinto && !r.gia) posta({ azione: 'natale-vincita', gettone: s.gettone }).catch(() => {});   // shortcut: se la chiamata fallisce la mail non parte; il codice resta sullo schermo e sul server
+    rinomina();
     traccia('natale-estrazione', { vinto: !!r.vinto, gia: !!r.gia });
     esito(r, r.gia);
   } catch (x) {
@@ -220,7 +224,7 @@ $('#estrai').addEventListener('click', async () => {
 });
 
 // intro: il video sale dalla base alla stella con tre frasi, in cima gli auguri e il pulsante per l'albero
-const intro = $('#intro'), film = $('#intro-video'), frasi = [...intro.querySelectorAll('.frase')];
+const intro = $('#intro'), film = $('#intro-video'), frasi = [...intro.querySelectorAll('.frase')], salta = $('#salta');
 const fineIntro = () => {
   if (!intro.isConnected || intro.classList.contains('via')) return;
   intro.classList.add('via'); document.body.classList.add('dopo-intro');
@@ -238,19 +242,27 @@ const tick = () => {
   if (intro.classList.contains('fine')) return;   // un fotogramma già in coda non deve riaccendere le frasi dopo «Salta»
   const t = film.currentTime; let buio = false;
   frasi.forEach((f) => { const v = t >= +f.dataset.da && t < +f.dataset.a; f.classList.toggle('vista', v); buio = buio || v; });
+  if (t >= +frasi[2].dataset.da && !salta.classList.contains('bottone')) { salta.className = 'salta bottone presto'; salta.textContent = 'Prova a vincere il 30%'; }
   intro.classList.toggle('buio', buio);
   if (!film.paused && !film.ended) requestAnimationFrame(tick);
 };
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) intro.remove();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches || Date.now() > CHIUSURA) intro.remove();   // a estrazione chiusa gli auguri col 30% non hanno senso
 else {
   film.addEventListener('play', () => requestAnimationFrame(tick));
   film.addEventListener('ended', auguri);
   film.addEventListener('error', fineIntro, true);
-  $('#salta').addEventListener('click', auguri);
+  salta.addEventListener('click', () => { if (salta.classList.contains('presto')) { traccia('natale-entra', { presto: true }); fineIntro(); } else auguri(); });
   $('#entra').addEventListener('click', () => { traccia('natale-entra'); fineIntro(); });
   const p = film.play(); if (p) p.catch(fineIntro);   // autoplay bloccato: si entra subito nella pagina
   setTimeout(auguri, 25000);                          // rete lenta: non tenere nessuno fermo
 }
+
+// chi ha già giocato rivede il risultato; sul telefono il pulsante resta in basso finché quello vero non è sullo schermo
+function rinomina() {
+  const s = salvato(), t = s && s.esito ? 'Rivedi il tuo risultato' : 'Accendi la stella';
+  $('#vai-stella').textContent = t; const f = $('#fisso'); if (f) f.textContent = t;
+}
+new IntersectionObserver(([e]) => { const f = $('#fisso'); if (f) f.hidden = e.isIntersecting; }).observe($('#acceso .azioni'));
 
 // condividere: il menu del telefono, altrimenti WhatsApp (un link, nessun caricamento di terzi)
 document.querySelectorAll('.condividi').forEach((b) => b.addEventListener('click', async () => {
@@ -263,9 +275,40 @@ document.querySelectorAll('.condividi').forEach((b) => b.addEventListener('click
   }
 }));
 
-// conto alla rovescia vero fino alla chiusura dell'estrazione
-const giorni = Math.ceil((CHIUSURA - Date.now()) / 864e5);
-$('#conto').textContent = giorni <= 0 ? 'Estrazione chiusa' : giorni === 1 ? 'Ultimo giorno per accendere la stella' : `Mancano ${giorni} giorni`;
+// conto alla rovescia: una luce per giorno dal 20 dicembre al 6 gennaio, quella di oggi cala con le ore
+const INIZIO = new Date('2026-12-20T00:00:00+01:00');
+const lampadine = Array.from({ length: Math.round((CHIUSURA - INIZIO) / 864e5) }, (_, i) => {
+  const b = document.createElement('span'); b.className = 'bulbo';
+  b.style.setProperty('--c', Object.values(TIPI)[i % 4][1]); $('#giorni').append(b); return b;
+});
+const due = (n) => String(n).padStart(2, '0');
+function tempo() {
+  const ora = Date.now(), resto = CHIUSURA - ora, oggi = (ora - INIZIO) / 864e5;
+  lampadine.forEach((b, i) => {
+    b.classList.toggle('spenta', resto <= 0 || i < Math.floor(oggi));
+    b.classList.toggle('oggi', resto > 0 && i === Math.floor(oggi));
+    if (i === Math.floor(oggi)) b.style.setProperty('--v', (1 - (oggi % 1)).toFixed(3));
+  });
+  if (resto <= 0) { spegni(); return; }
+  const s = Math.floor(resto / 1000), parti = [[Math.floor(s / 86400), 'giorni'], [Math.floor(s / 3600) % 24, 'ore'], [Math.floor(s / 60) % 60, 'min'], [s % 60, 'sec']];
+  $('#orologio').replaceChildren(...parti.map(([n, u]) => { const x = document.createElement('span'); x.append(due(n)); const m = document.createElement('small'); m.textContent = u; x.append(m); return x; }));
+}
+// dopo il 6 gennaio la pagina resta come saluto: albero spento, niente estrazione, fuori da Google
+function spegni() {
+  if (document.body.classList.contains('chiusa')) return;
+  document.body.classList.add('chiusa', 'spento');
+  $('#conto').textContent = 'Natale 2026';
+  $('#acceso > .k').textContent = 'Estrazione chiusa';
+  $('#acceso h1').innerHTML = 'L\'albero si è <em>spento.</em>';
+  $('#acceso > p:not(.k):not(.nota)').textContent = 'L\'estrazione si è chiusa il 6 gennaio. Grazie a chi ha acceso la stella: ci vediamo il prossimo Natale. Le palline restano, se vuoi guardarci dentro.';
+  $('.tempo > .k').textContent = 'Tutte le luci si sono spente';
+  $('#orologio').hidden = true;
+  $('.azioni').replaceChildren(Object.assign(document.createElement('a'), { className: 'bottone', href: '/', textContent: 'Guarda i miei lavori' }));
+  $('#acceso .nota').hidden = true;
+  $('#fisso').remove();
+  const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m);
+}
+tempo(); setInterval(tempo, 1000);
 
 disegna();
 const prima = salvato();

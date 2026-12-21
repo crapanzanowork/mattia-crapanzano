@@ -318,6 +318,7 @@ function mostra(s, key) {
   disegnaFile();
   a.append(blocco);
   suCaricati = l => { caricati = l.map(x => ({ titolo: x.titolo, data: x.giorno, quando: x.quando, nome: x.nome || x.titolo, fileCaricato: x.id, da: 'te', progetto: 'Caricati da te' })).filter(x => x.fileCaricato); disegnaFile(); };
+  if (s.carica && CARICA_URL.startsWith('https:')) invia({ azione: 'accesso', chiave: s.carica }).catch(() => {});   // avviso a Mattia: solo chi ha il codice arriva qui
   if (s.carica && CARICA_URL.startsWith('https:')) invia({ azione: 'stato', chiave: s.carica }).then(r => r.ok && suCaricati(r.caricati)).catch(() => {});
 
   if (s.carica) {   // qualsiasi file per me: brief, loghi, documenti
