@@ -6,6 +6,7 @@ const subtle = crypto.subtle, te = new TextEncoder();
 const $ = s => document.querySelector(s);
 const norm = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const AVVISO_URL = 'https://script.google.com/macros/s/AKfycby-7g5Uq-MVi1PPjg5UH0jfM1ewYlZ5vmt4kKG6Qu038PWzPlV-VbiMZae-ylMOuveN/exec';
 let K = null, I = null, elenco = [], attuale = -1;
 
 async function chiavi(codice) {
@@ -13,7 +14,7 @@ async function chiavi(codice) {
   const m = await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode(SALE), iterations: GIRI }, base, 256);
   const hk = await subtle.importKey('raw', m, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const h = t => subtle.sign('HMAC', hk, te.encode(t));
-  return { id: hex((await h('id')).slice(0, 16)), key: await subtle.importKey('raw', await h('aes'), 'AES-GCM', false, ['decrypt']) };
+  return { id: hex((await h('id')).slice(0, 16)), avviso: hex(await h('avviso')), key: await subtle.importKey('raw', await h('aes'), 'AES-GCM', false, ['decrypt']) };
 }
 async function apri(nome) {
   const r = await fetch('/attestati/d/' + nome + '.bin', { cache: 'no-cache' });
@@ -220,6 +221,8 @@ async function entra(codice) {
     $('#accesso').hidden = true; $('#pagina').hidden = false; document.body.classList.add('dentro');
     const t = $('#tutti'); t.hidden = false; t.onclick = () => scarica(I.zip, t);
     costruisci();
+    // avviso a Mattia (Apps Script): parte solo se il codice ha aperto davvero la pagina; non porta nessun dato di chi apre
+    fetch(AVVISO_URL, { method: 'POST', body: JSON.stringify({ azione: 'attestati', chiave: K.avviso }), keepalive: true }).catch(() => {});
     if (location.hash.length < 10) history.replaceState(null, '', '#' + norm(codice).match(/.{1,4}/g).join('-'));
   } catch (e) {
     K = null;
