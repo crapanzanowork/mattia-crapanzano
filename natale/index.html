@@ -8,15 +8,20 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cloud.umami.is; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src https://gateway.umami.is https://cloud.umami.is https://cnqsoavryeinmfgefvaq.supabase.co https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0a0b0d">
-<meta property="og:title" content="L'albero di Natale di Mattia Crapanzano">
-<meta property="og:description" content="Accendi l'albero e tocca la stella: puoi vincere il 30% di sconto su uno shooting fotografico.">
+<meta property="og:title" content="Manca una luce: la tua">
+<meta property="og:image" content="https://www.crapanzano.work/natale/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://www.crapanzano.work/natale/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="In cima all'albero c'è una stella spenta. Accendila e puoi vincere il 30% di sconto su uno shooting fotografico.">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/css/font.css">
-<link rel="stylesheet" href="/natale/natale.css">
+<link rel="stylesheet" href="/natale/natale.css?v=20261221g">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="3d57f66a-a61d-4e52-aafa-1e920e8c0d1b" data-domains="www.crapanzano.work,crapanzano.work"></script>
-<script src="/natale/natale.js" defer></script>
+<script src="/natale/natale.js?v=20261221g" defer></script>
 </head>
 <body class="spento">
 <div class="intro" id="intro">
@@ -28,6 +33,7 @@
   <p class="frase" data-da="3.7" data-a="6.5">Altre, solo facendo un passo <em>indietro.</em></p>
   <p class="frase" data-da="7.0" data-a="9.8">Grazie per ogni luce di quest'<em>anno.</em></p>
   <div class="auguri" id="auguri" hidden>
+    <img class="firma" src="/natale/mattia.webp" alt="Mattia Crapanzano" width="420" height="430">
     <p class="k">Natale 2026 · crapanzano.work</p>
     <h2>Buone <em>feste.</em></h2>
     <p>Grazie a chi ha lavorato con me nel 2026. Sotto l'albero c'è un regalo: puoi vincere il 30% di sconto su uno shooting fotografico.</p>
@@ -37,7 +43,7 @@
 </div>
 <header class="capo">
   <a class="marchio" href="/" aria-label="crapanzano.work"><svg viewBox="240 270 1450 1390" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="270" x2="0" y2="1660" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c85cff"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient></defs><g fill="url(#gm)"><path d="M448 393L735 367V705Q735 735 710 752L562 850Q522 878 528 915L715 1340Q735 1390 735 1440V1650H450V1480Q450 1430 428 1380L262 1010Q245 955 290 920L430 826Q448 812 448 790Z"/><path d="M920 350L1207 325V595Q1207 625 1182 640L1035 735Q1005 760 1015 800L1185 1190Q1207 1240 1207 1290V1650H920V1330Q920 1280 898 1225L752 890Q735 830 790 790L897 712Q920 695 920 675Z"/><path d="M1392 307L1680 280V480Q1680 505 1652 523L1520 608Q1488 632 1497 675L1655 1025Q1680 1080 1680 1135V1650H1392V1145Q1392 1095 1368 1045L1235 745Q1222 690 1262 655L1370 585Q1392 568 1392 545Z"/></g></svg></a>
-  <p class="k">Natale 2026</p>
+  <p class="k" id="conto">Estrazione aperta fino al 6 gennaio</p>
 </header>
 
 <main>
@@ -57,33 +63,22 @@
     </svg>
   </section>
 
-  <section class="porta" id="porta">
-    <p class="k">Un regalo da scartare</p>
-    <h1>Accendi <em>l'albero.</em></h1>
-    <p>Dentro trovi cosa offro, i miei attestati, come lavoro e alcune persone con cui ho lavorato. In cima c'è una stella: chi la tocca può vincere il 30% di sconto su uno shooting fotografico.</p>
-    <form id="modulo" novalidate>
-      <label class="k" for="email">La tua email</label>
-      <div class="riga">
-        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="nome@esempio.it" required>
-        <button type="submit" class="bottone">Accendi</button>
-      </div>
-      <label class="spunta"><input id="newsletter" type="checkbox"> <span>Voglio ricevere la newsletter di Mattia: poche mail all'anno, ti cancelli quando vuoi.</span></label>
-      <p class="nota">Uso la tua email per l'estrazione e, solo se spunti la casella, per la newsletter. Leggi l'<a href="/privacy/#natale">informativa</a>.</p>
-      <p class="errore" id="errore" role="alert"></p>
-    </form>
-  </section>
 
-  <section class="porta" id="acceso" hidden>
+  <section class="porta" id="acceso">
     <p class="k">L'albero è acceso</p>
-    <h1>Tocca <em>le palline.</em></h1>
-    <p>Ogni colore nasconde qualcosa di diverso.</p>
+    <h1>Manca solo <em>la stella.</em></h1>
+    <p>Ogni pallina nasconde qualcosa. La stella in cima è spenta: accendila con la tua email e partecipi all'estrazione del 30% su uno shooting fotografico.</p>
     <ul class="legenda">
       <li class="l-s">Cosa offro</li>
       <li class="l-a">Attestati</li>
       <li class="l-q">Come lavoro</li>
       <li class="l-c">Ho lavorato con</li>
     </ul>
-    <button class="bottone" id="vai-stella" type="button">La stella: partecipa all'estrazione</button>
+    <div class="azioni">
+      <button class="bottone" id="vai-stella" type="button">Accendi la stella</button>
+      <button class="bottone secondario condividi" type="button">Manda l'albero a qualcuno</button>
+    </div>
+    <p class="nota">Chi lo riceve ha la sua stella da accendere, fino al 6 gennaio.</p>
   </section>
 </main>
 
@@ -91,6 +86,7 @@
   <div class="carta">
     <button class="chiudi" type="button" aria-label="Chiudi">×</button>
     <p class="k" id="b-tipo"></p>
+    <img id="b-foto" alt="" hidden>
     <h2 id="b-titolo"></h2>
     <p id="b-testo"></p>
     <a id="b-link" class="link" hidden></a>
@@ -100,12 +96,28 @@
 <div class="bigliettino" id="estrazione" role="dialog" aria-modal="true" aria-labelledby="e-titolo" hidden>
   <div class="carta grande">
     <button class="chiudi" type="button" aria-label="Chiudi">×</button>
-    <div id="e-prima">
-      <p class="k">L'estrazione</p>
+    <div id="e-email">
+      <p class="k">La stella</p>
+      <h2>Manca una luce: <em>la tua.</em></h2>
+      <p>Lascia la tua email e la stella si accende. Poi la tocchi e il server estrae a caso: se vinci, hai il 30% di sconto su uno shooting fotografico con me.</p>
+    <form id="modulo" novalidate>
+      <label class="k" for="email">La tua email</label>
+      <div class="riga">
+        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="nome@esempio.it" required>
+        <button type="submit" class="bottone">Accendi</button>
+      </div>
+      <label class="spunta"><input id="termini" type="checkbox" required> <span>Ho letto e accetto il <a href="/natale/regolamento/">regolamento</a>, comprese le regole per i minorenni e l'uso delle foto degli shooting.</span></label>
+      <label class="spunta"><input id="newsletter" type="checkbox"> <span>Voglio ricevere la newsletter di Mattia: poche mail all'anno, ti cancelli quando vuoi.</span></label>
+      <p class="nota">Uso la tua email per l'estrazione e, solo se spunti la casella, per la newsletter. Leggi l'<a href="/privacy/#natale">informativa</a>.</p>
+      <p class="errore" id="errore" role="alert"></p>
+    </form>
+    </div>
+    <div id="e-prima" hidden>
+      <p class="k">La stella è accesa</p>
       <h2 id="e-titolo">Una stella, <em>una possibilità.</em></h2>
       <p>L'estrazione è vera e la fa il server, a caso: se vinci, hai il 30% di sconto su uno shooting fotografico con me.</p>
       <button class="bottone" id="estrai" type="button">Tocca la stella</button>
-      <p class="regole">Una partecipazione per email, fino al 6 gennaio 2027. Lo sconto vale una volta, per l'email che ha vinto, su uno shooting fotografico confermato entro il 31 marzo 2027.</p>
+      <p class="regole">Una partecipazione per email, fino al 6 gennaio 2027. Lo sconto vale una volta, per l'email che ha vinto, su uno shooting fotografico confermato entro il 31 marzo 2027. <a href="/natale/regolamento/">Regolamento</a>.</p>
     </div>
     <div id="e-attesa" hidden><div class="ruota" aria-hidden="true"></div><p class="k">Estrazione in corso</p></div>
     <div id="e-esito" hidden>
@@ -113,7 +125,8 @@
       <h2 id="e-h"></h2>
       <p id="e-p"></p>
       <p class="codice" id="e-codice" hidden></p>
-      <a class="bottone" id="e-wa" hidden>Scrivimi su WhatsApp</a>
+      <button class="bottone condividi" type="button">Manda l'albero a qualcuno</button>
+      <a class="altro" id="e-wa" hidden>Scrivimi su WhatsApp</a>
       <a class="altro" href="/">Intanto guarda i miei lavori sul sito →</a>
     </div>
   </div>

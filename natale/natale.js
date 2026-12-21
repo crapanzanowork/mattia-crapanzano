@@ -34,6 +34,21 @@ const PALLINE = [
   ['c', 'Festival della Missione', 'Contenuti visivi per un evento nazionale no-profit, dal 2022 al 2026.'],
 ];
 
+// foto vere nei bigliettini (si caricano solo quando apri la pallina)
+const FOTO = {
+  'Foto per eventi e aziende': '/assets/foto/luce/galleria/02.jpg',
+  'Video, spot e reel': '/assets/foto/luce/sul-set.jpg',
+  'Siti web': '/assets/foto/luce/siti/crapanzano.jpg',
+  'Lorenzi Cleaning Service': '/assets/foto/luce/siti/lorenzi.jpg',
+  'Alessio Burini': '/assets/foto/luce/siti/burini.jpg',
+  'Michele Zoccari': '/assets/foto/luce/siti/zoccari.jpg',
+  'Onoranze funebri La Luce': '/assets/foto/luce/siti/laluce.jpg',
+  'Arked Partners': '/assets/foto/luce/siti/arked.jpg',
+};
+const URL_ALBERO = 'https://www.crapanzano.work/natale/';
+const TESTO_INVIO = 'Ti mando un albero di Natale da accendere. In cima c\'è una stella: chi la tocca può vincere il 30% di sconto su uno shooting fotografico.';
+const CHIUSURA = new Date('2027-01-06T23:59:59+01:00');
+
 const $ = (s) => document.querySelector(s);
 // le variabili CSS si impostano con setProperty: l'attributo style è bloccato dalla Content-Security-Policy
 const el = (tag, attr, vars) => { const n = document.createElementNS(NS, tag); for (const k in attr) n.setAttribute(k, attr[k]); for (const v in vars || {}) n.style.setProperty(v, vars[v]); return n; };
@@ -84,7 +99,7 @@ let visibile = document.visibilityState === 'visible' ? Date.now() : 0, secondi 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { visibile = Date.now(); return; }
   if (visibile) secondi += (Date.now() - visibile) / 1000; visibile = 0;
-  if (!uscita) { uscita = true; traccia('natale-uscita', { secondi: Math.round(secondi), acceso: !document.body.classList.contains('spento') }); }   // una volta: il tempo passato sulla pagina
+  if (!uscita) { uscita = true; traccia('natale-uscita', { secondi: Math.round(secondi), stella: document.body.classList.contains('stella-accesa') }); }   // una volta: il tempo passato sulla pagina
 });
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a'); if (!a) return;
@@ -105,6 +120,7 @@ function mostraPallina(i) {
   $('#b-tipo').textContent = TIPI[tipo][0];
   $('#bigliettino .carta').style.setProperty('--c', TIPI[tipo][1]);
   $('#b-titolo').textContent = titolo;
+  const f = $('#b-foto'); f.hidden = !FOTO[titolo]; if (FOTO[titolo]) { f.src = FOTO[titolo]; f.alt = titolo; }
   $('#b-testo').textContent = testo;
   const a = $('#b-link'); a.hidden = !link; if (link) { a.href = link; a.textContent = 'Scopri di più →'; }
   apri('#bigliettino');
@@ -125,13 +141,18 @@ async function rpc(nome, corpo) {
 function accendi(animato) {
   document.body.classList.remove('spento');
   document.body.classList.add(animato ? 'accensione' : 'acceso');
-  $('#porta').hidden = true; $('#acceso').hidden = false;
   document.querySelectorAll('.pallina').forEach((p) => {
     p.addEventListener('click', () => mostraPallina(+p.dataset.i));
     p.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostraPallina(+p.dataset.i); } });
   });
   const st = $('#stella'); st.setAttribute('tabindex', 0);
-  const vai = () => { traccia('natale-stella'); apri('#estrazione'); const s = salvato(); if (s && s.esito) esito(s.esito, true); };
+  const vai = () => {
+    traccia('natale-stella');
+    const s = salvato(), dentro = !!(s && s.gettone);
+    $('#e-email').hidden = dentro; $('#e-prima').hidden = !dentro || !!(s && s.esito);
+    apri('#estrazione');
+    if (!dentro) $('#email').focus(); else if (s.esito) esito(s.esito, true);
+  };
   st.addEventListener('click', vai);
   $('#vai-stella').addEventListener('click', vai);
   st.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(); } });
@@ -140,38 +161,46 @@ function accendi(animato) {
 const salvato = () => { try { return JSON.parse(localStorage.getItem(SALVA)); } catch { return null; } };
 const salva = (o) => { try { localStorage.setItem(SALVA, JSON.stringify(o)); } catch { /* navigazione privata: pazienza */ } };
 
+const REGOLAMENTO = 'v1-2026-12-21';   // uguale a REG_VER in _privato/legale/genera.py
 $('#modulo').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = $('#email').value.trim(), err = $('#errore'), btn = e.submitter || $('#modulo button');
   err.textContent = '';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Controlla l\'email: sembra incompleta.'; return; }
+  if (!$('#termini').checked) { err.textContent = 'Per accendere l\'albero spunta la casella del regolamento.'; return; }
   btn.disabled = true; btn.textContent = 'Un attimo';
   try {
-    const gettone = await rpc('natale_iscriviti', { p_email: email, p_newsletter: $('#newsletter').checked });
+    const gettone = await rpc('natale_iscriviti', { p_email: email, p_newsletter: $('#newsletter').checked, p_termini: REGOLAMENTO });
     salva({ gettone });
     if ($('#newsletter').checked) posta({ azione: 'newsletter', email, fonte: 'natale' }).catch(() => {});   // mail di conferma: se fallisce, l'albero si accende lo stesso
     traccia('natale-email', { newsletter: $('#newsletter').checked });
-    accendi(true);
+    document.body.classList.remove('stella-spenta'); document.body.classList.add('stella-accesa');
+    $('#e-email').hidden = true; $('#e-prima').hidden = false; $('#estrai').focus();
   } catch (x) {
     err.textContent = x.message === 'chiuso' ? 'L\'albero è chiuso: si poteva giocare fino al 6 gennaio 2027.' : 'Non riesco a collegarmi. Riprova tra poco.';
   } finally { btn.disabled = false; btn.textContent = 'Accendi'; }
 });
 
 function esito(r, gia) {
-  $('#e-prima').hidden = true; $('#e-attesa').hidden = true; $('#e-esito').hidden = false;
+  $('#e-email').hidden = true; $('#e-prima').hidden = true; $('#e-attesa').hidden = true; $('#e-esito').hidden = false;
   const wa = $('#e-wa'), cod = $('#e-codice');
+  const invia = $('#e-esito .condividi');
+  invia.classList.toggle('secondario', !!r.vinto);   // chi vince prenota prima, poi passa l'albero
+  if (r.vinto) cod.after(wa); else invia.after(wa);
   if (r.vinto) {
     $('#e-k').textContent = gia ? 'Avevi già vinto' : 'Hai vinto';
     $('#e-h').innerHTML = 'Il 30% è <em>tuo.</em>';
     $('#e-p').textContent = 'Conserva questo codice: vale una volta, per la tua email, su uno shooting fotografico confermato entro il 31 marzo 2027.';
     cod.hidden = false; cod.textContent = r.codice;
-    wa.hidden = false; wa.href = 'https://wa.me/393514658810?text=' + encodeURIComponent('Ciao Mattia, ho vinto il 30% su uno shooting fotografico: ' + r.codice);
+    wa.hidden = false; wa.className = 'bottone'; wa.textContent = 'Prenota su WhatsApp';
+    wa.href = 'https://wa.me/393514658810?text=' + encodeURIComponent('Ciao Mattia, ho vinto il 30% su uno shooting fotografico: ' + r.codice);
     document.body.classList.add('vittoria');
   } else {
     $('#e-k').textContent = gia ? 'Hai già partecipato' : 'Estrazione fatta';
     $('#e-h').innerHTML = 'Questa volta <em>no.</em>';
-    $('#e-p').textContent = 'Grazie per aver acceso l\'albero. Buone feste, e se hai un progetto per il 2027 scrivimi.';
-    cod.hidden = true; wa.hidden = false; wa.href = 'https://wa.me/393514658810';
+    $('#e-p').textContent = 'La stella però resta accesa. Manda l\'albero a qualcuno: ha la sua possibilità fino al 6 gennaio.';
+    cod.hidden = true; wa.hidden = false; wa.className = 'altro'; wa.textContent = 'Hai un progetto per il 2027? Scrivimi su WhatsApp';
+    wa.href = 'https://wa.me/393514658810';
   }
 }
 
@@ -206,6 +235,7 @@ const auguri = () => {
   $('#auguri').hidden = false; $('#entra').focus({ preventScroll: true });
 };
 const tick = () => {
+  if (intro.classList.contains('fine')) return;   // un fotogramma già in coda non deve riaccendere le frasi dopo «Salta»
   const t = film.currentTime; let buio = false;
   frasi.forEach((f) => { const v = t >= +f.dataset.da && t < +f.dataset.a; f.classList.toggle('vista', v); buio = buio || v; });
   intro.classList.toggle('buio', buio);
@@ -222,5 +252,23 @@ else {
   setTimeout(auguri, 25000);                          // rete lenta: non tenere nessuno fermo
 }
 
+// condividere: il menu del telefono, altrimenti WhatsApp (un link, nessun caricamento di terzi)
+document.querySelectorAll('.condividi').forEach((b) => b.addEventListener('click', async () => {
+  const dove = b.closest('[id]')?.id || '';
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Manca una luce: la tua', text: TESTO_INVIO, url: URL_ALBERO }); traccia('natale-condividi', { dove, come: 'menu' }); } catch { /* annullato */ }
+  } else {
+    window.open('https://wa.me/?text=' + encodeURIComponent(TESTO_INVIO + ' ' + URL_ALBERO), '_blank', 'noopener');
+    traccia('natale-condividi', { dove, come: 'whatsapp' });
+  }
+}));
+
+// conto alla rovescia vero fino alla chiusura dell'estrazione
+const giorni = Math.ceil((CHIUSURA - Date.now()) / 864e5);
+$('#conto').textContent = giorni <= 0 ? 'Estrazione chiusa' : giorni === 1 ? 'Ultimo giorno per accendere la stella' : `Mancano ${giorni} giorni`;
+
 disegna();
-if (salvato() && salvato().gettone) { accendi(false); traccia('natale-ritorno'); }
+const prima = salvato();
+document.body.classList.add(prima && prima.gettone ? 'stella-accesa' : 'stella-spenta');
+accendi(!(prima && prima.gettone));
+if (prima && prima.gettone) traccia('natale-ritorno');
