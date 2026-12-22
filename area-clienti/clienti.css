@@ -16,6 +16,8 @@ button.pill { font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 .entra input::placeholder { color: var(--ink-3); opacity: .55; }
 .entra input:focus { outline: none; border-color: var(--luce); box-shadow: 0 0 0 3px rgba(196, 92, 255, .25); }
 .entra .pill.pieno { padding: 0 22px; }
+.resta { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--ink-2); font-size: 15px; cursor: pointer; }
+.entra .resta input { all: revert; flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--luce); }
 .msg { min-height: 1.6em; margin-top: 10px; color: #ff9a76; font-size: 15px; }
 .nota { margin-top: 14px; color: var(--ink-3); font-size: 14px; }
 .nota a { color: var(--ink-2); }

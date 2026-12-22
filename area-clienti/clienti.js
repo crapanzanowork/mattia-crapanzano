@@ -6,12 +6,34 @@ const $ = id => document.getElementById(id);
 const norm = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
 
-async function chiavi(codice) {
-  const base = await subtle.importKey('raw', te.encode(norm(codice)), 'PBKDF2', false, ['deriveBits']);
-  const m = await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode(SALE), iterations: GIRI }, base, 256);
+async function derivaChiavi(m) {
   const hk = await subtle.importKey('raw', m, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const h = async t => new Uint8Array(await subtle.sign('HMAC', hk, te.encode(t)));
   return { id: hex((await h('id')).slice(0, 16)), key: await subtle.importKey('raw', await h('aes'), 'AES-GCM', false, ['decrypt']) };
+}
+async function chiavi(codice) {
+  const base = await subtle.importKey('raw', te.encode(norm(codice)), 'PBKDF2', false, ['deriveBits']);
+  const m = await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode(SALE), iterations: GIRI }, base, 256);
+  return { ...(await derivaChiavi(m)), m };
+}
+// «Resta connesso»: solo se il cliente spunta la casella, e solo in sessionStorage (sparisce alla chiusura della scheda).
+// Si tiene la chiave derivata, non il codice; il pallino sulle altre pagine del sito (pallino.js) legge solo SESSIONE_PALLINO.
+const SESSIONE = 'areaClienteChiave', SESSIONE_PALLINO = 'areaClientePallino';
+const dimentica = () => { try { sessionStorage.removeItem(SESSIONE); sessionStorage.removeItem(SESSIONE_PALLINO); } catch {} };
+// miniatura del logo (o iniziali) per il pallino: piccola, perché pallino.js la mostra in 40 px su ogni pagina
+async function miniaturaPallino(s) {
+  const iniziali = (s.azienda || s.nome).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  if (!s.logo) return { iniziali, nome: s.saluto };
+  try {
+    const i = new Image(); i.src = s.logo; await i.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 96;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 96, 96);
+    const vettore = s.logo.startsWith('data:image/svg'), k = vettore ? 0.62 : 1, w = 96 * k;
+    if (vettore) x.drawImage(i, (96 - w) / 2, (96 - w * i.height / i.width) / 2, w, w * i.height / i.width);
+    else { const q = Math.min(i.width, i.height); x.drawImage(i, (i.width - q) / 2, (i.height - q) / 2, q, q, 0, 0, 96, 96); }
+    return { img: c.toDataURL('image/jpeg', .85), nome: s.saluto };
+  } catch { return { iniziali, nome: s.saluto }; }
 }
 // ogni file: 12 byte di iv, poi il contenuto cifrato con il suo sigillo
 async function apri(nome, key) {
@@ -547,24 +569,30 @@ addEventListener('popstate', () => { if (!$('vista').hidden) chiudi(); });
 
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-async function entra(codice) {
+async function entra(codice, memoria) {
   const msg = $('msg'), btn = $('vai');
-  if (norm(codice).length !== 20) { msg.textContent = 'Il codice ha 5 blocchi da 4 caratteri: controlla di averlo scritto per intero.'; return; }
+  if (!memoria && norm(codice).length !== 20) { msg.textContent = 'Il codice ha 5 blocchi da 4 caratteri: controlla di averlo scritto per intero.'; return; }
   btn.disabled = true; btn.textContent = 'Apro…'; msg.textContent = '';
   try {
-    const { id, key } = await chiavi(codice);
+    const { id, key, m } = memoria ? await derivaChiavi(Uint8Array.from(memoria.match(/../g), x => parseInt(x, 16))) : await chiavi(codice);
     const s = JSON.parse(new TextDecoder().decode(await apri(id, key)));
     mostra(s, key);
+    if (!memoria && $('resta').checked) {
+      try { sessionStorage.setItem(SESSIONE, hex(new Uint8Array(m))); sessionStorage.setItem(SESSIONE_PALLINO, JSON.stringify(await miniaturaPallino(s))); } catch {}
+    }
     // link dalle mail: …/?apri=<titolo-del-documento> apre subito quel documento dopo il codice
     // (niente #: Gmail sul telefono mostra l'avviso di reindirizzamento e lo perde)
     const vai = new URLSearchParams(location.search).get('apri') || decodeURIComponent((location.hash.match(/^#apri=(.+)/) || [])[1] || '');
     const d = vai && s.file.find(f => f.web && slug(f.titolo) === vai);
     if (d) guarda(d, key, document.createElement('button'));
   } catch {
-    msg.textContent = 'Codice non riconosciuto. Controlla di averlo scritto per intero.';
+    if (memoria) dimentica();   // chiave della sessione non più valida (codice cambiato): si torna al modulo
+    msg.textContent = memoria ? '' : 'Codice non riconosciuto. Controlla di averlo scritto per intero.';
   }
   btn.disabled = false; btn.textContent = 'Entra';
 }
 
 $('modulo').addEventListener('submit', e => { e.preventDefault(); entra($('codice').value); });
-$('esci').addEventListener('click', () => location.replace(location.pathname));
+$('esci').addEventListener('click', () => { dimentica(); location.replace(location.pathname); });
+// chi aveva spuntato «Resta connesso» in questa scheda rientra senza ridigitare il codice
+try { const m = sessionStorage.getItem(SESSIONE); if (m && /^[0-9a-f]{64}$/.test(m)) entra('', m); } catch {}
