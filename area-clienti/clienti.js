@@ -101,7 +101,7 @@ function rigaFile(f, key) {
   // copertina: la prima pagina del PDF, oppure il tipo di file
   const cop = el(f.web || f.id ? 'button' : 'span', 'cop');
   if (f.img) { const i = el('img'); i.src = f.img; i.alt = ''; cop.append(i); }
-  else cop.append(el('span', '', f.id ? f.nome.split('.').pop() : f.link ? 'Link' : '—'));
+  else cop.append(el('span', '', f.id ? f.nome.split('.').pop() : f.link ? 'Link' : f.web ? 'Pagina' : '—'));
   const et = el('div', 'etichette');
   et.append(el('span', 'chi ' + f.da, f.da === 'te' ? 'Da te' : 'Da Mattia'));
   if (f.nuovo) et.append(el('span', 'nuovo', 'Nuovo'));
@@ -249,6 +249,7 @@ function questionario(q) {
 function mostra(s, key) {
   const a = $('area');
   a.replaceChildren();
+  if (!s.listini) { s.listini = s.file.filter(f => f.listino); s.file = s.file.filter(f => !f.listino); }   // i listini si consultano a parte, non sono file scambiati
   const daSaldare = s.fatture.filter(x => !x.saldata), totale = daSaldare.reduce((n, x) => n + Number(x.importo || 0), 0);
 
   // benvenuto
@@ -264,7 +265,7 @@ function mostra(s, key) {
   if (s.benvenuto) a.append(el('p', 'lead', s.benvenuto));
   a.append(el('p', 'agg', 'Aggiornata il ' + s.aggiornata));
   const numeri = el('div', 'numeri');
-  for (const [n, t] of [[s.progetti.length, s.progetti.length === 1 ? 'progetto' : 'progetti'], [s.file.length, 'file'],
+  for (const [n, t] of [[s.progetti.length, s.progetti.length === 1 ? 'progetto' : 'progetti'], [s.file.length + s.listini.length, 'file'],
                         [daSaldare.length ? euro(totale) : '0', 'da saldare']]) {
     const c = el('div', 'numero');
     c.append(el('b', '', String(n)), el('span', '', t));
@@ -285,12 +286,15 @@ function mostra(s, key) {
     if (altri.length) { a.append(titolo('Altri', 'file.')); a.append(lista(recenti(altri), f => rigaFile(f, key), '')); }
   } else {
     a.append(lista(s.progetti, p => {
-      const c = el('div', 'progetto'), top = el('div', 'top');
+      const c = el(p.questionario ? 'button' : 'div', p.questionario ? 'progetto aprire' : 'progetto'), top = el('div', 'top');
       top.append(el('span', 'k', p.per || ''), el('span', 'stato', p.stato || ''));
       c.append(top, el('b', '', p.nome), el('p', '', p.dettaglio || ''));
       if (p.prossimo) { const n = el('p', 'prossimo'); n.append(el('span', 'k', 'Prossimo passo'), el('span', '', p.prossimo)); c.append(n); }
+      if (p.questionario) { c.type = 'button'; c.append(el('span', 'apri', p.cta || 'Compila il questionario →')); c.addEventListener('click', () => apriProgetto(s, p, key)); }
       return c;
     }, 'Qui compariranno i progetti che facciamo insieme.'));
+
+    if (s.listini.length) { a.append(titolo('Il nostro', 'contratto.'), lista(s.listini, f => rigaFile(f, key), '')); }
 
     // preventivi: quelli in attesa e quelli passati (accettati, rifiutati o scaduti)
     const prev = s.file.filter(f => f.preventivo), nuoviP = prev.filter(f => !f.passato), passatiP = prev.filter(f => f.passato);
@@ -401,6 +405,8 @@ function apriProgetto(s, p, key) {
   testa.append(top, el('b', '', p.nome), el('p', '', p.dettaglio || ''));
   if (p.prossimo) { const n = el('p', 'prossimo'); n.append(el('span', 'k', 'Prossimo passo'), el('span', '', p.prossimo)); testa.append(n); }
   corpo.append(testa);
+  if (p.questionario) corpo.append(titolo(...(p.intestazione || ['Il nostro', 'questionario.'])), questionario(p.questionario));
+  if (p.approfondimento) corpo.append(titolo('Per', 'approfondire.'), questionario(p.approfondimento));
 
   const pres = file.find(f => f.video);   // la presentazione del lavoro: un video breve con grafiche animate
   if (pres) {
