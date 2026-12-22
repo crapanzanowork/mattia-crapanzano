@@ -244,3 +244,29 @@ body.largo main, body.largo .capo, body.largo .piede { max-width: 960px; }
 .voce .caricato { flex-basis: 100%; margin: 0; color: var(--ink-2, var(--ink)); font-size: 14px; }
 .voce .caricato:empty { display: none; }
 .voce.invio { margin-top: 14px; }
+
+/* progetti: scheda nella landing, dettaglio che si apre al clic */
+button.progetto { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: transform .25s, border-color .25s; }
+button.progetto:hover, button.progetto:focus-visible { transform: translateY(-2px); border-color: rgba(196, 92, 255, .7); }
+.progetto .apri { margin-top: 10px; color: var(--luce); font: 500 12px "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+.dettaglio { display: grid; gap: 0; }
+.dettaglio h2 { margin-top: 44px; }
+.dettaglio .sez { margin: 26px 0 10px; }
+.presentazione { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; }
+.presentazione video { display: block; width: 100%; height: 100%; background: #000; }
+.poster { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: #0a0b0d; cursor: pointer; }
+.poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.poster::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .28); }
+.poster .play { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; padding: 12px 20px; border-radius: 999px; background: var(--ink); color: var(--bg); font: 600 14px Archivo, system-ui, sans-serif; }
+.poster:hover .play, .poster:focus-visible .play { background: #fff; }
+.fasi { list-style: none; margin: 18px 0 0; padding: 0 0 0 22px; border-left: 1px solid var(--line); display: grid; gap: 22px; }
+.fasi li { position: relative; display: grid; gap: 2px; }
+.fasi li::before { content: ""; position: absolute; left: -28px; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 1px solid var(--luce); }
+.fasi b { font-size: 18px; }
+.fasi p { margin: 0; color: var(--ink-3); font-size: 15px; }
+details.gruppo { margin-top: 10px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, .02); }
+details.gruppo > summary { padding: 14px 18px; cursor: pointer; font-weight: 700; font-size: 17px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.gruppo > summary::-webkit-details-marker { display: none; }
+details.gruppo > summary::after { content: "+"; color: var(--luce); font: 500 20px "JetBrains Mono", monospace; }
+details.gruppo[open] > summary::after { content: "–"; }
+details.gruppo > .lista { margin: 0; padding: 0 12px 12px; }

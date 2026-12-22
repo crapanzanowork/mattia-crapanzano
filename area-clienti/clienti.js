@@ -101,7 +101,7 @@ function rigaFile(f, key) {
   // copertina: la prima pagina del PDF, oppure il tipo di file
   const cop = el(f.web || f.id ? 'button' : 'span', 'cop');
   if (f.img) { const i = el('img'); i.src = f.img; i.alt = ''; cop.append(i); }
-  else cop.append(el('span', '', f.id ? f.nome.split('.').pop() : 'Link'));
+  else cop.append(el('span', '', f.id ? f.nome.split('.').pop() : f.link ? 'Link' : '—'));
   const et = el('div', 'etichette');
   et.append(el('span', 'chi ' + f.da, f.da === 'te' ? 'Da te' : 'Da Mattia'));
   if (f.nuovo) et.append(el('span', 'nuovo', 'Nuovo'));
@@ -279,54 +279,60 @@ function mostra(s, key) {
 
   // progetti
   a.append(titolo('I nostri', 'progetti.'));
-  a.append(lista(s.progetti, p => {
-    const c = el('div', 'progetto'), top = el('div', 'top');
-    top.append(el('span', 'k', p.per || ''), el('span', 'stato', p.stato || ''));
-    c.append(top, el('b', '', p.nome), el('p', '', p.dettaglio || ''));
-    if (p.prossimo) { const n = el('p', 'prossimo'); n.append(el('span', 'k', 'Prossimo passo'), el('span', '', p.prossimo)); c.append(n); }
-    return c;
-  }, 'Qui compariranno i progetti che facciamo insieme.'));
+  if (s.schede) {
+    a.append(lista(s.progetti, p => schedaProgetto(s, p, key), 'Qui compariranno i progetti che facciamo insieme.'));
+    const altri = s.file.filter(f => !s.progetti.some(p => p.nome === f.progetto));   // file senza progetto: restano visibili qui
+    if (altri.length) { a.append(titolo('Altri', 'file.')); a.append(lista(recenti(altri), f => rigaFile(f, key), '')); }
+  } else {
+    a.append(lista(s.progetti, p => {
+      const c = el('div', 'progetto'), top = el('div', 'top');
+      top.append(el('span', 'k', p.per || ''), el('span', 'stato', p.stato || ''));
+      c.append(top, el('b', '', p.nome), el('p', '', p.dettaglio || ''));
+      if (p.prossimo) { const n = el('p', 'prossimo'); n.append(el('span', 'k', 'Prossimo passo'), el('span', '', p.prossimo)); c.append(n); }
+      return c;
+    }, 'Qui compariranno i progetti che facciamo insieme.'));
 
-  // preventivi: quelli in attesa e quelli passati (accettati, rifiutati o scaduti)
-  const prev = s.file.filter(f => f.preventivo), nuoviP = prev.filter(f => !f.passato), passatiP = prev.filter(f => f.passato);
-  a.append(titolo('I nostri', 'preventivi.'));
-  a.append(schede(['Nuovi preventivi · ' + nuoviP.length, 'Preventivi passati · ' + passatiP.length], i => i === 0
-    ? lista(recenti(nuoviP), f => rigaFile(f, key), 'Nessun preventivo in attesa.')
-    : lista(recenti(passatiP), f => rigaFile(f, key), 'Qui restano i preventivi già chiusi.')));
+    // preventivi: quelli in attesa e quelli passati (accettati, rifiutati o scaduti)
+    const prev = s.file.filter(f => f.preventivo), nuoviP = prev.filter(f => !f.passato), passatiP = prev.filter(f => f.passato);
+    a.append(titolo('I nostri', 'preventivi.'));
+    a.append(schede(['Nuovi preventivi · ' + nuoviP.length, 'Preventivi passati · ' + passatiP.length], i => i === 0
+      ? lista(recenti(nuoviP), f => rigaFile(f, key), 'Nessun preventivo in attesa.')
+      : lista(recenti(passatiP), f => rigaFile(f, key), 'Qui restano i preventivi già chiusi.')));
 
-  // file
-  a.append(titolo('I nostri', 'file.'));
-  let caricati = [];   // i file caricati da qui: la lista arriva dalla web app, dopo
-  const blocco = el('div');
-  const disegnaFile = () => {
-    const tutti = [...s.file, ...caricati];
-    const mie = s.file.filter(f => f.da !== 'te'), tue = tutti.filter(f => f.da === 'te');
-    const novitaMie = mie.filter(f => !f.passato); if (novitaMie.length) recenti(novitaMie)[0].nuovo = true;   // l'ultimo file che ho mandato porta l'etichetta "Nuovo"
-    blocco.replaceChildren(schede(['Recenti', 'Inviati da Mattia · ' + mie.length, 'Inviati da te · ' + tue.length, 'Archivio · ' + tutti.length], i => {
-      const r = f => f.fileCaricato ? rigaCaricato(f, s.carica) : rigaFile(f, key);
-      if (i === 0) return lista(recenti(tutti).slice(0, 5), r, 'Ancora nessun file.');
-      if (i === 1) return lista(recenti(mie), r, 'Qui trovi quello che ti mando: preventivi, anteprime e consegne.');
-      if (i === 2) return lista(recenti(tue), r, 'Qui trovi quello che mi mandi tu: brief, loghi, font e materiali.');
-      if (!tutti.length) return vuoto("L'archivio si riempie progetto dopo progetto.");
-      const box = el('div');   // archivio: tutto, diviso per progetto
-      for (const p of [...new Set(tutti.map(f => f.progetto || 'Altro'))]) {
-        box.append(el('h3', 'gruppo', p), lista(recenti(tutti.filter(f => (f.progetto || 'Altro') === p)), r, ''));
-      }
-      return box;
-    }));
-  };
-  disegnaFile();
-  a.append(blocco);
-  suCaricati = l => { caricati = l.map(x => ({ titolo: x.titolo, data: x.giorno, quando: x.quando, nome: x.nome || x.titolo, fileCaricato: x.id, da: 'te', progetto: 'Caricati da te' })).filter(x => x.fileCaricato); disegnaFile(); };
-  if (s.carica && CARICA_URL.startsWith('https:')) invia({ azione: 'accesso', chiave: s.carica }).catch(() => {});   // avviso a Mattia: solo chi ha il codice arriva qui
-  if (s.carica && CARICA_URL.startsWith('https:')) invia({ azione: 'stato', chiave: s.carica }).then(r => r.ok && suCaricati(r.caricati)).catch(() => {});
+    // file
+    a.append(titolo('I nostri', 'file.'));
+    let caricati = [];   // i file caricati da qui: la lista arriva dalla web app, dopo
+    const blocco = el('div');
+    const disegnaFile = () => {
+      const tutti = [...s.file, ...caricati];
+      const mie = s.file.filter(f => f.da !== 'te'), tue = tutti.filter(f => f.da === 'te');
+      const novitaMie = mie.filter(f => !f.passato); if (novitaMie.length) recenti(novitaMie)[0].nuovo = true;   // l'ultimo file che ho mandato porta l'etichetta "Nuovo"
+      blocco.replaceChildren(schede(['Recenti', 'Inviati da Mattia · ' + mie.length, 'Inviati da te · ' + tue.length, 'Archivio · ' + tutti.length], i => {
+        const r = f => f.fileCaricato ? rigaCaricato(f, s.carica) : rigaFile(f, key);
+        if (i === 0) return lista(recenti(tutti).slice(0, 5), r, 'Ancora nessun file.');
+        if (i === 1) return lista(recenti(mie), r, 'Qui trovi quello che ti mando: preventivi, anteprime e consegne.');
+        if (i === 2) return lista(recenti(tue), r, 'Qui trovi quello che mi mandi tu: brief, loghi, font e materiali.');
+        if (!tutti.length) return vuoto("L'archivio si riempie progetto dopo progetto.");
+        const box = el('div');   // archivio: tutto, diviso per progetto
+        for (const p of [...new Set(tutti.map(f => f.progetto || 'Altro'))]) {
+          box.append(el('h3', 'gruppo', p), lista(recenti(tutti.filter(f => (f.progetto || 'Altro') === p)), r, ''));
+        }
+        return box;
+      }));
+    };
+    disegnaFile();
+    a.append(blocco);
+    suCaricati = l => { caricati = l.map(x => ({ titolo: x.titolo, data: x.giorno, quando: x.quando, nome: x.nome || x.titolo, fileCaricato: x.id, da: 'te', progetto: 'Caricati da te' })).filter(x => x.fileCaricato); disegnaFile(); };
+    if (s.carica && CARICA_URL.startsWith('https:')) invia({ azione: 'accesso', chiave: s.carica }).catch(() => {});   // avviso a Mattia: solo chi ha il codice arriva qui
+    if (s.carica && CARICA_URL.startsWith('https:')) invia({ azione: 'stato', chiave: s.carica }).then(r => r.ok && suCaricati(r.caricati)).catch(() => {});
 
-  if (s.carica) {   // qualsiasi file per me: brief, loghi, documenti
-    const v = el('div', 'voce invio'), t = el('div', 'testo');
-    t.append(el('b', '', 'Carica il tuo file'), el('span', '', 'PDF o foto, fino a 15 MB.'));
-    v.append(t);
-    caricaFile(s.carica, null, v, null, 'Carica file');
-    a.append(v);
+    if (s.carica) {   // qualsiasi file per me: brief, loghi, documenti
+      const v = el('div', 'voce invio'), t = el('div', 'testo');
+      t.append(el('b', '', 'Carica il tuo file'), el('span', '', 'PDF o foto, fino a 15 MB.'));
+      v.append(t);
+      caricaFile(s.carica, null, v, null, 'Carica file');
+      a.append(v);
+    }
   }
 
   // fatture
@@ -361,6 +367,92 @@ function mostra(s, key) {
   $('esci').hidden = false;
   document.title = 'Area clienti · ' + (s.azienda || s.nome);
   window.scrollTo(0, 0);
+}
+
+// scheda di un progetto nella landing: anteprima corta, il dettaglio si apre al clic
+function schedaProgetto(s, p, key) {
+  const c = el('button', 'progetto aprire'), top = el('div', 'top'), mio = f => f.progetto === p.nome;
+  c.type = 'button';
+  top.append(el('span', 'k', p.per || ''), el('span', 'stato', p.stato || ''));
+  const nf = s.file.filter(mio).length, nfat = s.fatture.filter(x => x.progetto === p.nome).length;
+  c.append(top, el('b', '', p.nome), el('p', '', p.dettaglio || ''),
+           el('span', 'apri', [nf + ' file', nfat ? nfat + (nfat === 1 ? ' fattura' : ' fatture') : '', 'Apri il progetto →'].filter(Boolean).join(' · ')));
+  c.addEventListener('click', () => apriProgetto(s, p, key));
+  return c;
+}
+// video di presentazione: si decifra solo al clic e si guarda qui, senza scaricarlo
+async function riproduci(f, key, box, b) {
+  b.disabled = true; b.textContent = 'Carico…';
+  try {
+    const v = el('video');
+    v.src = URL.createObjectURL(new Blob([await apri(f.id, key)], { type: f.tipo }));
+    v.controls = true; v.autoplay = true; v.playsInline = true; v.setAttribute('aria-label', f.titolo);
+    box.replaceChildren(v);
+  } catch { b.textContent = 'Riprova'; b.disabled = false; }
+}
+function apriProgetto(s, p, key) {
+  const mio = f => f.progetto === p.nome, file = s.file.filter(mio).map(f => ({ ...f, progetto: '' })), fat = s.fatture.filter(x => x.progetto === p.nome);
+  const corpo = el('div', 'dettaglio'), barra = el('div', 'barra'), t = el('div', 'testo');
+  t.append(el('b', '', p.nome), el('span', '', [p.per, p.stato].filter(Boolean).join(' · ')));
+  barra.append(bottone('pill', '← Area', () => history.back()), t);
+
+  const testa = el('div', 'progetto'), top = el('div', 'top');
+  top.append(el('span', 'k', p.per || ''), el('span', 'stato', p.stato || ''));
+  testa.append(top, el('b', '', p.nome), el('p', '', p.dettaglio || ''));
+  if (p.prossimo) { const n = el('p', 'prossimo'); n.append(el('span', 'k', 'Prossimo passo'), el('span', '', p.prossimo)); testa.append(n); }
+  corpo.append(testa);
+
+  const pres = file.find(f => f.video);   // la presentazione del lavoro: un video breve con grafiche animate
+  if (pres) {
+    const box = el('div', 'presentazione'), cop = el('button', 'poster');
+    cop.type = 'button'; cop.setAttribute('aria-label', 'Guarda ' + pres.titolo);
+    if (pres.poster) { const i = el('img'); i.src = pres.poster; i.alt = ''; cop.append(i); }
+    const play = el('span', 'play', '▶ Guarda il video · ' + peso(pres.peso));
+    cop.append(play);
+    cop.addEventListener('click', () => riproduci(pres, key, box, cop));
+    box.append(cop);
+    corpo.append(el('p', 'k sez', pres.titolo), box);
+  }
+  if (p.fasi && p.fasi.length) {
+    corpo.append(titolo('Come è', 'andata.'));
+    const l = el('ol', 'fasi');
+    for (const x of p.fasi) {
+      const li = el('li');
+      li.append(el('span', 'k', x.data || ''), el('b', '', x.titolo), el('p', '', x.testo || ''));
+      l.append(li);
+    }
+    corpo.append(l);
+  }
+  const prev = file.filter(f => f.preventivo), validi = prev.filter(f => !f.passato), superati = prev.filter(f => f.passato);
+  if (prev.length) {
+    corpo.append(titolo('Preventivi e', 'contratti.'));
+    corpo.append(schede(['Contratti · ' + validi.length, 'Preventivi superati · ' + superati.length], i => i === 0
+      ? lista(recenti(validi), f => rigaFile(f, key), 'Nessun contratto in corso.')
+      : lista(recenti(superati), f => rigaFile(f, key), 'Qui restano le versioni sostituite.')));
+  }
+  const altri = file.filter(f => !f.preventivo && !f.video);
+  if (altri.length) {
+    corpo.append(titolo('Tutti i', 'file.'));
+    const gruppi = [...new Set(altri.map(f => f.gruppo || 'Altro'))];
+    for (const g of gruppi) {   // un gruppo per volta: si apre quello che serve
+      const d = el('details', 'gruppo'), q = altri.filter(f => (f.gruppo || 'Altro') === g);
+      d.append(el('summary', '', g + ' · ' + q.length), lista(recenti(q), f => rigaFile(f, key), ''));
+      corpo.append(d);
+    }
+  }
+  if (fat.length) {
+    corpo.append(titolo('Le', 'fatture.'));
+    const ok = fat.filter(x => x.saldata), da = fat.filter(x => !x.saldata), rf = x => rigaFattura(x, key);
+    corpo.append(schede(['Da saldare · ' + da.length, 'Saldate · ' + ok.length], i => i === 0
+      ? lista(recenti(da), rf, 'Nessuna fattura da saldare.')
+      : lista(recenti(ok), rf, 'Le fatture saldate restano qui, in archivio.')));
+  }
+  const v = $('vista');
+  v.replaceChildren(barra, corpo);
+  torna = scrollY;
+  $('area').hidden = true; v.hidden = false;
+  history.pushState({ vista: 1 }, '');
+  scrollTo(0, 0);
 }
 
 function salva(blob, nome) {
