@@ -33,7 +33,7 @@
     chatTitle: 'Message Mattia', chatSub: 'I reply on WhatsApp, usually the same day', close: 'Close',
     today: 'Today', placeholder: 'Write a message…', send: 'Send', msgLabel: 'Your message',
     call: 'Call', email: 'Email', privacy: 'WhatsApp opens: no data goes through this site',
-    typing: 'Mattia is typing', hello: 'Hi! 👋 I’m Mattia.', ask: 'What are you writing about?',
+    typing: 'Mattia is typing', hello: 'Hi, I’m Mattia.', ask: 'What are you writing about?',
     other: 'Something else', otherAsk: 'No problem: what would you like to talk about?',
     opened: 'I’ve opened WhatsApp with your message ready: just hit send there and it reaches me. 🚀',
     fallback: 'Didn’t open? Tap here',
@@ -53,7 +53,7 @@
     chatTitle: 'Scrivi a Mattia', chatSub: 'Ti rispondo su WhatsApp, di solito in giornata', close: 'Chiudi',
     today: 'Oggi', placeholder: 'Scrivi un messaggio…', send: 'Invia', msgLabel: 'Il tuo messaggio',
     call: 'Chiama', email: 'Email', privacy: 'Si apre WhatsApp: nessun dato passa da questo sito',
-    typing: 'Mattia sta scrivendo', hello: 'Ciao! 👋 Sono Mattia.', ask: 'Per cosa mi scrivi?',
+    typing: 'Mattia sta scrivendo', hello: 'Ciao, sono Mattia.', ask: 'Per cosa mi scrivi?',
     other: 'Altro argomento', otherAsk: 'Nessun problema: di cosa vuoi parlarmi?',
     opened: 'Ti ho aperto WhatsApp con il messaggio già pronto: premi invio lì e mi arriva subito. 🚀',
     fallback: 'Non si è aperto? Tocca qui',
@@ -206,7 +206,7 @@
     const t0 = performance.now();
     const step = t => {
       const p = Math.min(1, (t - t0) / 1500);
-      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 4)));
+      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 4))).toLocaleString(EN ? 'en' : 'it', { useGrouping: 'always' });
       if (p < 1) requestAnimationFrame(step);
     };
     el.textContent = '0';
@@ -745,14 +745,12 @@
 
   /* newsletter: una finestra dopo 15 secondi, una volta per visita. Niente rete finché non si preme «Iscrivimi» */
   const NL = (EN ? {
-    luce: ['Free gift', 'Your first consultation is free.', 'Join the newsletter and get a full consultation on photo, video or website, with a written report of what you need to reach the next level.'],
-    home: ['Free gift', 'Your next shoot starts here.', 'A portrait, your work, an event: join the newsletter and your first full consultation is free, with a written report of what you need to reach the next level.'],
-    cv: ['Newsletter', 'My CV, always up to date.', 'Join the newsletter: every time I add a course, a certification or a job, you get the new CV.']
+    luce: ['Free gift', 'Your first consultation <em>is free.</em>', 'Join the newsletter and get a full consultation on photo, video or website, with a written report of what you need to reach the next level.'],
+    home: ['Free gift', 'Your next shoot <em>starts here.</em>', 'A portrait, your work, an event: join the newsletter and your first full consultation is free, with a written report of what you need to reach the next level.']
   } : {
-    luce: ['In regalo', 'La prima consulenza è gratis.', 'Iscriviti alla newsletter e ti regalo una consulenza completa su foto, video o sito, con un report scritto di cosa ti serve per passare al livello successivo.'],
-    home: ['In regalo', 'Il tuo prossimo shooting parte da qui.', 'Un ritratto, il tuo lavoro, un evento: iscriviti alla newsletter e la prima consulenza completa è gratis, con un report scritto di cosa ti serve per passare al livello successivo.'],
-    cv: ['Newsletter', 'Il mio CV, sempre aggiornato.', 'Iscriviti alla newsletter: ogni volta che aggiungo un corso, un\'abilitazione o un lavoro ti arriva il CV nuovo.']
-  })[{ luce: 'luce', home: 'home' }[PAGE] || 'cv'];
+    luce: ['In regalo', 'La prima consulenza <em>è gratis.</em>', 'Iscriviti alla newsletter e ti regalo una consulenza completa su foto, video o sito, con un report scritto di cosa ti serve per passare al livello successivo.'],
+    home: ['In regalo', 'Il tuo prossimo shooting <em>parte da qui.</em>', 'Un ritratto, il tuo lavoro, un evento: iscriviti alla newsletter e la prima consulenza completa è gratis, con un report scritto di cosa ti serve per passare al livello successivo.']
+  })[PAGE];   // solo home e In luce: nelle pagine dei CV la finestra non esce
   const NT = EN
     ? { email: 'Your email', iscrivi: 'Subscribe', attimo: 'One moment…', chiudi: 'Close', nota: 'You will get an email to confirm. Unsubscribe anytime.', info: 'Privacy', privacy: 'en/privacy/#newsletter',
       fatto: 'Done. I sent you an email: press the button inside to confirm.', gia: 'You are already subscribed. Thank you.', errEmail: 'Check the email address.', err: 'I cannot subscribe you right now. Try again in a moment, or write to me.' }
@@ -760,7 +758,7 @@
       fatto: 'Fatto. Ti ho mandato una mail: premi il pulsante dentro per confermare.', gia: 'Sei già iscritto. Grazie.', errEmail: 'Controlla l\'indirizzo email.', err: 'Non riesco a iscriverti adesso. Riprova tra poco, o scrivimi.' };
   let nlVisto = false;
   try { nlVisto = nlVisto || !!sessionStorage.getItem('nlVisto') || !!localStorage.getItem('nl'); } catch (e) { /* */ }
-  if (!nlVisto && 'HTMLDialogElement' in window) setTimeout(() => {
+  if (NL && !nlVisto && 'HTMLDialogElement' in window) setTimeout(() => {
     if (root.classList.contains('chat-open') || d.querySelector('dialog[open], .lb.is-open')) return;
     try { sessionStorage.setItem('nlVisto', '1'); } catch (e) { /* */ }
     const dlg = d.createElement('dialog');
@@ -769,7 +767,7 @@
     dlg.innerHTML = '<button class="nl__x" type="button" aria-label="' + NT.chiudi + '">×</button><p class="nl__eyebrow"></p><h2 class="nl__t" id="nl-t"></h2><p class="nl__p"></p>'
       + '<form class="nl__f"><label class="sr-only" for="nl-e">' + NT.email + '</label><input id="nl-e" type="email" name="email" required autocomplete="email" placeholder="' + NT.email + '"><button class="btn btn--solid" type="submit">' + NT.iscrivi + '</button></form>'
       + '<p class="nl__nota">' + NT.nota + ' <a href="' + BASE + NT.privacy + '">' + NT.info + '</a></p>';
-    [dlg.querySelector('.nl__eyebrow').textContent, dlg.querySelector('.nl__t').textContent, dlg.querySelector('.nl__p').textContent] = NL;
+    [dlg.querySelector('.nl__eyebrow').textContent, dlg.querySelector('.nl__t').innerHTML, dlg.querySelector('.nl__p').textContent] = NL;
     body.append(dlg);
     dlg.tabIndex = -1;
     dlg.showModal();

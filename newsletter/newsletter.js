@@ -4,9 +4,9 @@ const POSTA = 'https://script.google.com/macros/s/AKfycby-7g5Uq-MVi1PPjg5UH0jfM1
 const MODULO_ML = 'https://assets.mailerlite.com/jsonp/2878156/forms/207386580486195057/subscribe';
 const EN = document.documentElement.lang === 'en';
 const T = EN
-  ? { vuota: ['Newsletter', 'To subscribe, use the window you find on the site.'], ok: ['Subscription confirmed.', 'Thank you. I sent you a welcome email.'], ko: ['Something went wrong.', 'I cannot confirm your subscription. Try again from the link in the email, or write to me at crapanzano.work@gmail.com.'] }
-  : { vuota: ['Newsletter', 'Per iscriverti usa la finestra che trovi sul sito.'], ok: ['Iscrizione confermata.', 'Grazie. Ti ho mandato una mail di benvenuto.'], ko: ['Qualcosa non va.', 'Non riesco a confermare l\'iscrizione. Riprova dal link nella mail, o scrivimi a crapanzano.work@gmail.com.'] };
-const mostra = (t, p) => { document.getElementById('titolo').textContent = t; document.getElementById('testo').textContent = p; };
+  ? { vuota: ['My <em>newsletter.</em>', 'To subscribe, use the window you find on the site.'], ok: ['Subscription <em>confirmed.</em>', 'Thank you. I sent you a welcome email.'], ko: ['Something <em>went wrong.</em>', 'I cannot confirm your subscription. Try again from the link in the email, or write to me at crapanzano.work@gmail.com.'] }
+  : { vuota: ['La mia <em>newsletter.</em>', 'Per iscriverti usa la finestra che trovi sul sito.'], ok: ['Iscrizione <em>confermata.</em>', 'Grazie. Ti ho mandato una mail di benvenuto.'], ko: ['Qualcosa <em>non va.</em>', 'Non riesco a confermare l\'iscrizione. Riprova dal link nella mail, o scrivimi a crapanzano.work@gmail.com.'] };
+const mostra = (t, p) => { document.getElementById('titolo').innerHTML = t; document.getElementById('testo').textContent = p; };
 const gettone = new URLSearchParams(location.search).get('conferma');
 if (!gettone) mostra(...T.vuota);
 else {

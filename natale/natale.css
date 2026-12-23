@@ -1,14 +1,14 @@
 /* Albero di Natale · stesso linguaggio del sito: nero, Archivo, una parola in corsivo con il gradiente. */
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0a0b0d;--tx:#ece8e1;--mu:#a9abb1;--li:rgba(236,232,225,.14);--g:linear-gradient(120deg,#c85cff,#ff4fd8)}
+:root{--bg:#0a0b0d;--tx:#ece8e1;--mu:#a9abb1;--li:rgba(236,232,225,.14);--g:linear-gradient(120deg,#8f5bff,#c45cff 45%,#ff4fd8)}
 html,body{background:var(--bg);color:var(--tx);font:400 17px/1.5 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 body{min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden;
   background:radial-gradient(60vmax 50vmax at 15% -10%,rgba(143,91,255,.22),transparent 70%),radial-gradient(50vmax 45vmax at 100% 110%,rgba(255,79,216,.14),transparent 70%),var(--bg)}
 a{color:inherit}
 em{font:italic 400 1.08em 'Instrument Serif',serif;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
 .k{font:500 12px/1.4 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
-h1{font-weight:800;font-size:clamp(44px,8vw,84px);line-height:.95;letter-spacing:-.035em;margin:10px 0 18px}
-h2{font-weight:800;font-size:clamp(30px,5vw,40px);line-height:1;letter-spacing:-.03em;margin:8px 0 14px}
+h1{font-weight:800;font-stretch:112%;font-size:clamp(40px,7.4vw,78px);line-height:.95;letter-spacing:-.035em;margin:10px 0 18px}
+h2{font-weight:800;font-stretch:112%;font-size:clamp(28px,4.7vw,38px);line-height:1;letter-spacing:-.03em;margin:8px 0 14px}
 
 .capo{display:flex;justify-content:space-between;align-items:center;padding:22px clamp(20px,4vw,48px)}
 .marchio svg{width:34px;height:34px;display:block}

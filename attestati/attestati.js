@@ -222,7 +222,8 @@ async function entra(codice) {
     const t = $('#tutti'); t.hidden = false; t.onclick = () => scarica(I.zip, t);
     costruisci();
     // avviso a Mattia (Apps Script): parte solo se il codice ha aperto davvero la pagina; non porta nessun dato di chi apre
-    fetch(AVVISO_URL, { method: 'POST', body: JSON.stringify({ azione: 'attestati', chiave: K.avviso }), keepalive: true }).catch(() => {});
+    // niente avviso se la scheda si ricarica da sola o si apre in secondo piano
+    if (document.visibilityState === 'visible' && (performance.getEntriesByType('navigation')[0] || {}).type === 'navigate') fetch(AVVISO_URL, { method: 'POST', body: JSON.stringify({ azione: 'attestati', chiave: K.avviso }), keepalive: true }).catch(() => {});
     if (location.hash.length < 10) history.replaceState(null, '', '#' + norm(codice).match(/.{1,4}/g).join('-'));
   } catch (e) {
     K = null;

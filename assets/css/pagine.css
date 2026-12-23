@@ -17,7 +17,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 main { max-width: 760px; margin: 0 auto; padding: 20px 16px 80px; }
 .k { font: 500 11px "JetBrains Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
 h1 { font-weight: 800; font-stretch: 112%; font-size: clamp(36px, 8vw, 60px); line-height: 1; letter-spacing: -.02em; margin: 12px 0 16px; }
-h1 em, h2 em { font-family: "Instrument Serif", serif; font-weight: 400; color: var(--luce); }
+h1 em, h2 em { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; background: linear-gradient(120deg, #8f5bff 0%, #c45cff 45%, #ff4fd8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
 h2 { font-weight: 800; font-stretch: 108%; font-size: 24px; line-height: 1.15; margin: 40px 0 10px; }
 h3 { font-weight: 700; font-size: 17px; margin: 22px 0 6px; }
 p, li { color: var(--ink-2); font-size: 16.5px; }

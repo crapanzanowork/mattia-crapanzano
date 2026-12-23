@@ -37,9 +37,14 @@
   }
 
   var chiudi = function () { q.hidden = true; b.setAttribute('aria-expanded', 'false'); };
-  b.addEventListener('click', function (ev) { ev.stopPropagation(); q.hidden = !q.hidden; b.setAttribute('aria-expanded', String(!q.hidden)); });
+  b.addEventListener('click', function (ev) { ev.stopPropagation(); q.hidden = !q.hidden;
+    if (testata) { var r = b.getBoundingClientRect(); q.style.position = 'absolute'; q.style.top = r.bottom + scrollY + 10 + 'px'; q.style.right = Math.max(14, document.documentElement.clientWidth - r.right) + 'px'; }
+    b.setAttribute('aria-expanded', String(!q.hidden)); });
   q.addEventListener('click', function (ev) { ev.stopPropagation(); });
   document.addEventListener('click', chiudi);
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { chiudi(); b.focus(); } });
-  document.body.appendChild(b); document.body.appendChild(q);
+  // dove c'è un'intestazione il pallino ne fa parte, così non copre lingua e menu; altrove resta fisso in alto a destra
+  var testata = document.querySelector('.topbar__right, header.capo');
+  if (testata) b.classList.add('in-testata');
+  (testata || document.body).appendChild(b); document.body.appendChild(q);
 })();
