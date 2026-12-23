@@ -70,8 +70,8 @@ Puoi chiedere in qualsiasi momento di togliere la tua recensione scrivendo a <a 
 Il collegamento a Supabase parte solo quando premi «Invia il racconto» o «Leggi gli altri passeggeri»: in quel momento Supabase riceve l'indirizzo IP per rispondere.
 Non scrivere nel messaggio dati personali che non vuoi rendere pubblici. Base giuridica: il tuo consenso, che dai inviando il racconto (art. 6, par. 1, lett. a GDPR).
 Puoi chiedere in qualsiasi momento di togliere il tuo parere scrivendo a <a href="mailto:crapanzano.work@gmail.com">crapanzano.work@gmail.com</a>.</p>
-<h3 id="coincidenze-partite">Conteggio anonimo delle partite di Coincidenze</h3>
-<p>Quando premi «Si parte» nel gioco (sul telefono o sulla TV) e poi a ogni cambio di fase, la pagina manda a <b>Supabase</b> (Unione Europea, Irlanda) una riga senza nomi: un codice casuale della partita creato sul dispositivo, se giocate sulla TV o dal telefono, in quanti siete, la fase raggiunta, i secondi dall'inizio, la data e l'ora. I nomi che scrivete e le carte non vengono inviati. Mi serve a capire fino a dove arrivano le partite e dove si fermano. Questi dati non sono leggibili dall'esterno. Supabase riceve l'indirizzo IP per rispondere, ma io non lo salvo. Base giuridica: il mio legittimo interesse a migliorare il gioco (art. 6, par. 1, lett. f GDPR).</p>
+<h3 id="coincidenze-partite">Conteggio anonimo degli accessi e delle partite di Coincidenze</h3>
+<p>Quando apri il gioco con il codice, la pagina avvisa <b>Supabase</b> che c'è stato un accesso, con data e ora e un codice casuale nuovo ogni volta (al massimo un avviso ogni 3 ore dallo stesso dispositivo). Quando premi «Si parte» nel gioco (sul telefono o sulla TV) e poi a ogni cambio di fase, la pagina manda a <b>Supabase</b> (Unione Europea, Irlanda) una riga senza nomi: un codice casuale della partita creato sul dispositivo, se giocate sulla TV o dal telefono, in quanti siete, la fase raggiunta, i secondi dall'inizio, la data e l'ora. I nomi che scrivete e le carte non vengono inviati. Mi serve a capire fino a dove arrivano le partite e dove si fermano. A ogni accesso e a ogni partita iniziata ricevo una mail automatica (tramite Google) con data e ora e, per le partite, dove giocate e in quanti siete: non dice chi siete. Questi dati non sono leggibili dall'esterno. Supabase riceve l'indirizzo IP per rispondere, ma io non lo salvo. Base giuridica: il mio legittimo interesse a migliorare il gioco (art. 6, par. 1, lett. f GDPR).</p>
 <h3 id="natale">Albero di Natale e newsletter</h3>
 <p>Nella pagina /natale/, per accendere l'albero e partecipare all'estrazione inserisci la tua email. Email, data, la scelta sulla newsletter, la data e la versione del <a href="/natale/regolamento/">regolamento</a> che hai accettato, l'esito dell'estrazione e l'eventuale codice sconto vengono salvati su <b>Supabase</b> (server nell'Unione Europea, Irlanda), per gestire l'estrazione e lo sconto (art. 6, par. 1, lett. b GDPR). L'estrazione la fa il server, a caso, una volta per email.
 Il collegamento a Supabase parte solo quando premi «Accendi».
@@ -103,6 +103,7 @@ Base giuridica: il tuo consenso (art. 6, par. 1, lett. a GDPR), che puoi ritirar
   <tr><td>coincidenze-natale-v1</td><td>nel gioco di carte Coincidenze: ricordare la partita in corso (i nomi che scrivi e le carte pescate) e il codice casuale usato per il conteggio anonimo</td><td>finché non la cancelli</td></tr>
   <tr><td>coincidenze-tavolo-v1</td><td>nel tavolo di Coincidenze da proiettare in TV: ricordare la partita in corso (i nomi che scrivi, le carte pescate e le Coincidenze date) e il codice casuale usato per il conteggio anonimo</td><td>finché non la cancelli</td></tr>
   <tr><td>coincidenze-chiave</td><td>nelle pagine di Coincidenze: ricordare che hai già inserito il codice, così non te lo richiede a ogni apertura</td><td>finché non la cancelli</td></tr>
+  <tr><td>coincidenze-accesso</td><td>nelle pagine di Coincidenze: ricordare l'ora dell'ultimo accesso, per non segnalarlo più volte di seguito</td><td>finché non la cancelli</td></tr>
   <tr><td>nlVisto</td><td>mostrare la finestra della newsletter una sola volta per visita</td><td>fino alla chiusura della scheda</td></tr>
   <tr><td>nl</td><td>non mostrare più la finestra della newsletter dopo che ti sei iscritto</td><td>finché non la cancelli</td></tr>
 </table>
@@ -116,7 +117,7 @@ Puoi cancellarli in qualsiasi momento dalle impostazioni del browser.</p>
   <li>Documenti e risposte ai questionari dell'area clienti: finché dura il rapporto di lavoro o finché il cliente non ne chiede la rimozione.</li>
   <li>Recensioni: finché restano pubblicate nella bacheca, o finché non ne chiedi la rimozione.</li>
   <li>Pareri su Coincidenze: finché servono a migliorare il gioco, o finché non ne chiedi la rimozione.</li>
-  <li>Conteggio anonimo delle partite di Coincidenze: finché serve a migliorare il gioco.</li>
+  <li>Conteggio anonimo degli accessi e delle partite di Coincidenze: finché serve a migliorare il gioco.</li>
   <li>Email dell'albero di Natale senza iscrizione alla newsletter: fino al 30 aprile 2027, il tempo di usare lo sconto (scade il 31 marzo 2027); poi le cancello.</li>
   <li>Newsletter: finché resti iscritto; se non confermi, la richiesta resta nel registro come prova di quello che hai chiesto, ma non ricevi niente.</li>
 </ul>

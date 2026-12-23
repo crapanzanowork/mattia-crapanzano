@@ -46,6 +46,9 @@ async function apri(k){
   const b=da64(DATI),key=await S.importKey("raw",da64(k),"AES-GCM",false,["decrypt"]);
   const html=new TextDecoder().decode(await S.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12)));
   try{localStorage.setItem(K,k)}catch(e){}
+  // avviso a Mattia: al massimo uno ogni 3 ore per dispositivo; non per le carte aperte dal QR
+  try{const A="coincidenze-accesso";if(!location.pathname.includes("/carta")&&Date.now()-(+localStorage.getItem(A)||0)>108e5){localStorage.setItem(A,Date.now());
+    fetch("https://cnqsoavryeinmfgefvaq.supabase.co/rest/v1/coincidenze_partite",{method:"POST",keepalive:true,headers:{apikey:"sb_publishable_17ApFQcyM37KZ5WDUXha-A_MauwNc2r","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({partita:crypto.randomUUID(),fase:"accesso",secondi:0})}).catch(()=>{})}}catch(e){}
   if(document.readyState!=="complete")await new Promise(r=>addEventListener("load",r,{once:true}));   // document.open durante il caricamento non sostituisce la pagina
   document.open();document.write(html);document.close();
 }
