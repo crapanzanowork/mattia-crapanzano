@@ -66,10 +66,12 @@ The site connects to Supabase only when you send a review or open the board (the
 Do not write personal details you don't want to make public. Legal basis: your consent, given by sending the review (Art. 6(1)(a) GDPR).
 You can ask at any time for your review to be removed by writing to <a href="mailto:crapanzano.work@gmail.com">crapanzano.work@gmail.com</a>.</p>
 <h3 id="coincidenze">Feedback on the Coincidenze card game</h3>
-<p>If you leave feedback on the game, your stars, message, the date and the optional details (name, how you played, how many of you there were) are stored on <b>Supabase</b> (servers in the European Union, Ireland). I read them to improve the game, and anyone with access to the game pages can read them too.
+<p>If you leave feedback on the game, your stars, message, the date and the optional details (name, how you played, how many of you there were) are stored on <b>Supabase</b> (servers in the European Union, Ireland). I read them to improve the game, and anyone who opens the game pages can see them. The code protects the pages, not the feedback: with technical tools it can be read without the code, so treat it as public, including your name.
 The page connects to Supabase only when you press «Invia il racconto» (send) or «Leggi gli altri passeggeri» (read): at that moment Supabase receives your IP address in order to respond.
-Do not write personal details you don't want other players to read. Legal basis: your consent, given by sending the feedback (Art. 6(1)(a) GDPR).
+Do not write personal details you don't want to make public. Legal basis: your consent, given by sending the feedback (Art. 6(1)(a) GDPR).
 You can ask at any time for your feedback to be removed by writing to <a href="mailto:crapanzano.work@gmail.com">crapanzano.work@gmail.com</a>.</p>
+<h3 id="coincidenze-partite">Anonymous count of Coincidenze games</h3>
+<p>When you press «Si parte» (start) in the game, on a phone or on a TV, and then at every change of phase, the page sends <b>Supabase</b> (European Union, Ireland) a row without names: a random game code created on the device, whether you play on a TV or a phone, how many of you there are, the phase reached, the seconds since the start, and the date and time. The names you type and the cards are not sent. It helps me see how far games get and where they stop. This data cannot be read from outside. Supabase receives your IP address in order to respond, but I do not store it. Legal basis: my legitimate interest in improving the game (Art. 6(1)(f) GDPR).</p>
 <h3 id="natale">Christmas tree and newsletter</h3>
 <p>On the /natale/ page, to light up the tree and enter the prize draw you enter your email. Your email, the date, your newsletter choice, the date and version of the <a href="/natale/regolamento/">rules</a> you accepted (in Italian), the draw result and any discount code are stored on <b>Supabase</b> (servers in the European Union, Ireland), to run the draw and the discount (Art. 6(1)(b) GDPR). The draw is made by the server, at random, once per email.
 The site connects to Supabase only when you press «Accendi».
@@ -90,7 +92,7 @@ Legal basis: your consent (Art. 6(1)(a) GDPR), which you can withdraw at any tim
 </ul>
 <h2 id="cookie">3. Cookies and browser storage</h2>
 <p><b>This website uses no cookies</b>, neither technical nor profiling, and shows no advertising. That is why there is no consent banner.</p>
-<p>The site saves only a few technical preferences in your browser (localStorage and sessionStorage). They stay on your device and are not sent to anyone:</p>
+<p>The site saves only a few technical preferences in your browser (localStorage and sessionStorage). They stay on your device and are not sent to anyone, except the random code of Coincidenze games (see <a href="#coincidenze-partite">above</a>):</p>
 <table>
   <tr><th>Name</th><th>Purpose</th><th>Duration</th></tr>
   <tr><td>lab-lang</td><td>remember your language (Italian or English)</td><td>until you delete it</td></tr>
@@ -98,8 +100,8 @@ Legal basis: your consent (Art. 6(1)(a) GDPR), which you can withdraw at any tim
   <tr><td>intro, wipe, chatSeen</td><td>on the classic site: avoid repeating the intro animation and the invitation to write, handle transitions between pages</td><td>until the tab is closed</td></tr>
   <tr><td>rec-secondi, rec-visto, rec-fatto</td><td>in the 3D workshop: count the seconds of your visit and show the review box only once</td><td>until the tab is closed</td></tr>
   <tr><td>natale26</td><td>on the /natale/ page: remember that you lit the tree and the draw result (created only after you enter your email)</td><td>until you delete it</td></tr>
-  <tr><td>coincidenze-natale-v1</td><td>in the Coincidenze card game: remember the game in progress (the names you type and the cards drawn)</td><td>until you delete it</td></tr>
-  <tr><td>coincidenze-tavolo-v1</td><td>in the Coincidenze table shown on a TV: remember the game in progress (the names you type, the cards drawn and the Coincidenze given)</td><td>until you delete it</td></tr>
+  <tr><td>coincidenze-natale-v1</td><td>in the Coincidenze card game: remember the game in progress (the names you type and the cards drawn) and the random code used for the anonymous count</td><td>until you delete it</td></tr>
+  <tr><td>coincidenze-tavolo-v1</td><td>in the Coincidenze table shown on a TV: remember the game in progress (the names you type, the cards drawn and the Coincidenze given) and the random code used for the anonymous count</td><td>until you delete it</td></tr>
   <tr><td>coincidenze-chiave</td><td>on the Coincidenze pages: remember that you already entered the code, so it is not asked again every time</td><td>until you delete it</td></tr>
   <tr><td>nlVisto</td><td>show the newsletter window only once per visit</td><td>until the tab is closed</td></tr>
   <tr><td>nl</td><td>stop showing the newsletter window once you have subscribed</td><td>until you delete it</td></tr>
@@ -114,11 +116,12 @@ You can delete them at any time from your browser settings.</p>
   <li>Client area documents and questionnaire answers: for as long as the working relationship lasts, or until the client asks for them to be removed.</li>
   <li>Reviews: for as long as they stay on the board, or until you ask for them to be removed.</li>
   <li>Coincidenze feedback: for as long as it is useful to improve the game, or until you ask for it to be removed.</li>
+  <li>Anonymous count of Coincidenze games: for as long as it is useful to improve the game.</li>
   <li>Christmas tree emails without a newsletter subscription: until 30 April 2027, the time needed to use the discount (which expires on 31 March 2027); then I delete them.</li>
   <li>Newsletter: for as long as you stay subscribed; if you don't confirm, the request stays in the log as a record of what you asked for, but you receive nothing.</li>
 </ul>
 <h2>5. Who receives the data, and where</h2>
-<p>Data is never sold or shared for marketing. It may be processed by the providers listed above (GitHub, Umami, jsDelivr, Supabase for reviews, Coincidenze feedback, client-area questionnaires and the Christmas tree, Google Drive and Gmail for files uploaded in the client area, Gmail and Google Sheets for newsletter confirmation, MailerLite for the newsletter and, only if you press play, Google/YouTube or Vimeo), each for its own part.
+<p>Data is never sold or shared for marketing. It may be processed by the providers listed above (GitHub, Umami, jsDelivr, Supabase for reviews, Coincidenze feedback and game count, client-area questionnaires and the Christmas tree, Google Drive and Gmail for files uploaded in the client area, Gmail and Google Sheets for newsletter confirmation, MailerLite for the newsletter and, only if you press play, Google/YouTube or Vimeo), each for its own part.
 GitHub, Google and Vimeo are based in the United States and take part in the EU-U.S. Data Privacy Framework, recognised as adequate by the European Commission.</p>
 <h2>6. Your rights</h2>
 <p>You can ask at any time to access, correct, delete or restrict your data, object to processing or receive it in a portable format
