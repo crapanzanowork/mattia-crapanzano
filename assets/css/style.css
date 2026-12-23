@@ -1138,6 +1138,10 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 .nl__nota a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .nl__nota.is-ok { margin-top: 1.3rem; font-size: 1rem; color: var(--ink); }
 
+/* foto orizzontali nella galleria Scatti */
+.shot.shot--o { aspect-ratio: 3 / 2; }
+@media (max-width: 899px) { .shot.shot--o { height: auto; width: 86vw; } }
+
 /* ---------- richiami al laboratorio 3D (ottobre 2026) ---------- */
 .lab-link { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .9rem .5rem .75rem; border-radius: 999px; border: 1px solid var(--line, rgba(236,232,225,.16));
   color: var(--ink); text-decoration: none; font-weight: 600; font-size: .92rem; background: rgba(255, 255, 255, .04); transition: background .2s, border-color .2s; }

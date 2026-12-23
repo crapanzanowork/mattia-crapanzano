@@ -19,7 +19,7 @@ quota/
 
 luce/
   mirino/01.jpg ... 06.jpg       le foto che scorrono nel mirino (verticali)
-  galleria/01.jpg ... 14.jpg     la galleria "Scatti" (verticali, circa 4:5)
+  galleria/01.jpg ... 23.jpg     la galleria "Scatti" (verticali 4:5; 16, 19 e 22 orizzontali 3:2)
   sul-set.jpg                    sezione "Metodo"
   Le didascalie (es. "Live", "Wedding") si cambiano in luce/index.html e en/luce/index.html.
 
