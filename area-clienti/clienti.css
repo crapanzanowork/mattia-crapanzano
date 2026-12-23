@@ -272,3 +272,42 @@ details.gruppo > summary::-webkit-details-marker { display: none; }
 details.gruppo > summary::after { content: "+"; color: var(--luce); font: 500 20px "JetBrains Mono", monospace; }
 details.gruppo[open] > summary::after { content: "–"; }
 details.gruppo > .lista { margin: 0; padding: 0 12px 12px; }
+
+/* riquadro in cima all'area (solo con "avviso" in cliente.json) */
+.avviso { margin-top: 26px; padding: 22px 22px 8px; border: 1px solid rgba(196, 92, 255, .55); border-radius: 22px; display: grid; gap: 12px;
+  background: linear-gradient(135deg, rgba(196, 92, 255, .16), rgba(255, 255, 255, .02) 70%); }
+.avviso p { margin: 0; color: var(--ink); max-width: 64ch; }
+#area .avviso h2 { margin: 0; font-size: clamp(26px, 5vw, 34px); line-height: 1.1; }
+/* percorso in tre passi */
+.avviso .passi { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 22px; }
+.avviso .passo { display: grid; grid-template-columns: 30px 1fr; gap: 14px; align-items: start; }
+.avviso .passo .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--bg); font: 600 13px "JetBrains Mono", monospace; }
+.avviso .corpo { display: grid; gap: 10px; min-width: 0; }
+.avviso .corpo > b, .avviso legend { font-size: 17px; font-weight: 700; color: var(--ink); }
+.avviso .nota { margin: 0; color: var(--ink-3); font-size: 14px; line-height: 1.45; }
+.avviso .riga-az { display: flex; flex-wrap: wrap; gap: 10px; }
+.avviso .riga-az .pill { padding: 12px 20px; font-size: 15px; min-height: 46px; justify-content: center; }
+.avviso .pill { margin: 0; }
+.avviso .pill:disabled { opacity: .4; cursor: not-allowed; }
+.avviso fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+.avviso legend { padding: 0; margin-bottom: 10px; }
+.avviso .scelta { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255, 255, 255, .03); cursor: pointer; }
+.avviso .scelta:hover { border-color: rgba(196, 92, 255, .5); }
+.avviso .scelta:focus-within { outline: 2px solid var(--luce); outline-offset: 2px; }
+.avviso .scelta:has(input:checked) { border-color: var(--luce); background: rgba(196, 92, 255, .14); }
+.avviso .scelta input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--luce); }
+.avviso .scelta-t { display: grid; gap: 2px; min-width: 0; }
+.avviso .scelta-t b { font-size: 16px; color: var(--ink); }
+.avviso .scelta-t span { color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+.avviso .caricato { color: var(--ink-2); font-size: 14px; }
+.avviso .caricato:empty { display: none; }
+.avviso .voci-t { margin-top: 14px; }
+.avviso .voci { border-top: 1px solid var(--line); }
+.avviso details { border-bottom: 1px solid var(--line); }
+.avviso summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 14px 34px 14px 0; position: relative; cursor: pointer; list-style: none; font-weight: 650; color: var(--ink); }
+.avviso summary::-webkit-details-marker { display: none; }
+.avviso summary::after { content: "+"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--luce); font: 500 22px "JetBrains Mono", monospace; }
+.avviso details[open] summary::after { content: "–"; }
+.avviso details p { padding: 0 0 16px; color: var(--ink-2); font-size: 16px; }
+.avviso .tag { padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255, 77, 106, .45); color: var(--cura); font: 500 10.5px "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+.avviso .chiusa { padding: 14px 0 14px; color: var(--ink-3); font-size: 15px; }

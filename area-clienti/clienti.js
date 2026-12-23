@@ -268,10 +268,93 @@ function questionario(q) {
   return box;
 }
 
+// riquadro in cima (solo se la scheda ha "avviso"): un percorso in tre passi (scegli, scarica, carica firmato) e le voci che si aprono con un tocco
+function caricaScelta(chiave, scelto, b, msg) {
+  const input = el('input');
+  input.type = 'file'; input.accept = TIPI_OK; input.hidden = true;
+  b.addEventListener('click', () => { if (scelto()) input.click(); });
+  input.addEventListener('change', () => {
+    const f = scelto(), file = input.files[0]; input.value = '';
+    if (!f || !file) return;
+    if (!TIPI_OK.split(',').includes(file.type)) { msg.textContent = 'Carica un PDF oppure una foto (JPG, PNG o HEIC).'; return; }
+    if (file.size > 15 * 1048576) { msg.textContent = 'Il file pesa ' + peso(file.size) + ': il massimo è 15 MB.'; return; }
+    b.disabled = true; msg.textContent = 'Invio ' + file.name + '…';
+    const lettore = new FileReader();
+    lettore.onload = () => invia({ chiave, titolo: f.titolo, firmato: true, tipo: file.type, dati: lettore.result.split(',')[1] })
+      .then(r => { if (!r.ok) throw r.errore; if (suCaricati) suCaricati(r.caricati); statoScelta(r.caricati, f, msg); })
+      .catch(e => { msg.textContent = e === 'troppi' ? 'Oggi hai già caricato molti file: riprova domani o scrivimi.' : 'Non è arrivato. Riprova, oppure mandamelo per email.'; })
+      .finally(() => { b.disabled = !scelto(); });
+    lettore.readAsDataURL(file);
+  });
+  return input;
+}
+function statoScelta(caricati, f, msg) {
+  const x = caricati.filter(c => c.titolo === f.titolo).pop();
+  if (x) msg.textContent = 'Ricevuto il ' + x.quando + '. Ora è in revisione: gli aggiornamenti li trovi qui nella tua area.';
+}
+function riquadro(s, v, key) {
+  const c = el('section', 'avviso');
+  c.append(el('p', 'k', v.etichetta || 'Da leggere'), titolo(...v.titolo));
+  (v.testo || []).forEach(t => c.append(el('p', '', t)));
+  const docs = (v.scelte || []).map(x => ({ x, f: [...s.file, ...s.nascosti].find(y => y.titolo === x.titolo) })).filter(d => d.f);
+  if (docs.length) {
+    let scelto = null;
+    const passi = el('ol', 'passi'), passo = (n, corpo) => { const li = el('li', 'passo'); li.append(el('span', 'n', String(n)), corpo); passi.append(li); return corpo; };
+    // 1 · scelta (nessuna preselezionata)
+    const fs = el('fieldset', 'scelte-doc'), lg = el('legend', '', 'Scegli cosa firmare');
+    fs.append(lg);
+    const scarica1 = bottone('pill pieno', 'Scarica PDF', () => scelto && scarica(scelto, key, scarica1)),
+          guarda1 = bottone('pill', 'Guarda', () => scelto && scelto.web && guarda(scelto, key, guarda1)),
+          carica1 = el('button', 'pill pieno'), msg = el('p', 'caricato', 'I due pulsanti si attivano dopo la scelta.');
+    carica1.type = 'button'; carica1.textContent = 'Carica firmato';
+    [scarica1, guarda1, carica1].forEach(b => { b.disabled = true; });
+    docs.forEach(({ x, f }) => {
+      const l = el('label', 'scelta'), r = el('input'), t = el('span', 'scelta-t');
+      r.type = 'radio'; r.name = 'documento';
+      t.append(el('b', '', x.etichetta), el('span', '', x.nota || ''));
+      r.addEventListener('change', () => {
+        scelto = f; msg.textContent = '';
+        scarica1.disabled = false; carica1.disabled = false; guarda1.disabled = !f.web;
+        invia({ azione: 'stato', chiave: s.carica }).then(q => q.ok && scelto === f && statoScelta(q.caricati, f, msg)).catch(() => {});
+      });
+      l.append(r, t); fs.append(l);
+    });
+    passo(1, fs);
+    // 2 · scarica
+    const p2 = el('div', 'corpo'), r2 = el('div', 'riga-az');
+    r2.append(scarica1, guarda1);
+    p2.append(el('b', '', 'Scarica, stampa e firma'), r2, el('span', 'nota', 'Firma dove indicato, anche a mano, poi fotografa o scansiona.'));
+    passo(2, p2);
+    // 3 · carica firmato (arriva a me con il nome del documento scelto)
+    if (s.carica) {
+      const p3 = el('div', 'corpo'), r3 = el('div', 'riga-az');
+      r3.append(carica1, caricaScelta(s.carica, () => scelto, carica1, msg));
+      p3.append(el('b', '', 'Carica il documento firmato'), r3, msg);
+      passo(3, p3);
+    }
+    c.append(passi);
+  }
+  if ((v.voci || []).length) {
+    c.append(el('p', 'k voci-t', v.vociTitolo || 'Cosa si aggiunge'));
+    const l = el('div', 'voci');
+    v.voci.forEach(x => {
+      const d = el('details'), r = el('summary', '', x.titolo);
+      if (x.tag) r.append(el('span', 'tag', x.tag));
+      d.append(r, el('p', '', x.testo));
+      l.append(d);
+    });
+    c.append(l);
+  }
+  if (v.chiusa) c.append(el('p', 'chiusa', v.chiusa));
+  return c;
+}
+
 function mostra(s, key) {
   const a = $('area');
   a.replaceChildren();
   if (!s.listini) { s.listini = s.file.filter(f => f.listino); s.file = s.file.filter(f => !f.listino); }   // i listini si consultano a parte, non sono file scambiati
+  if (!s.nascosti) { s.nascosti = s.file.filter(f => f.nascosto); s.file = s.file.filter(f => !f.nascosto); }   // documenti che vivono solo nel riquadro in cima
+  if (!s.firmati) { s.firmati = s.file.filter(f => f.firmato); s.file = s.file.filter(f => !f.firmato); }   // i contratti firmati stanno in una sezione a parte
   const daSaldare = s.fatture.filter(x => !x.saldata), totale = daSaldare.reduce((n, x) => n + Number(x.importo || 0), 0);
 
   // benvenuto
@@ -286,8 +369,9 @@ function mostra(s, key) {
   a.append(testa);
   if (s.benvenuto) a.append(el('p', 'lead', s.benvenuto));
   a.append(el('p', 'agg', 'Aggiornata il ' + s.aggiornata));
+  if (s.avviso) a.append(riquadro(s, s.avviso, key));
   const numeri = el('div', 'numeri');
-  for (const [n, t] of [[s.progetti.length, s.progetti.length === 1 ? 'progetto' : 'progetti'], [s.file.length + s.listini.length, 'file'],
+  for (const [n, t] of [[s.progetti.length, s.progetti.length === 1 ? 'progetto' : 'progetti'], [s.file.length + s.listini.length + s.firmati.length, 'file'],
                         [daSaldare.length ? euro(totale) : '0', 'da saldare']]) {
     const c = el('div', 'numero');
     c.append(el('b', '', String(n)), el('span', '', t));
@@ -360,6 +444,8 @@ function mostra(s, key) {
       a.append(v);
     }
   }
+
+  if (s.firmati.length) a.append(titolo('Contratti', 'firmati.'), lista(recenti(s.firmati), f => rigaFile(f, key), ''));
 
   // fatture
   a.append(titolo('Le', 'fatture.'));
