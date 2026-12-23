@@ -119,6 +119,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.crapanzano.work/en/luce/websites/"/>
   </url>
   <url>
+    <loc>https://www.crapanzano.work/newsletter/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.crapanzano.work/newsletter/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.crapanzano.work/en/newsletter/"/>
+  </url>
+  <url>
+    <loc>https://www.crapanzano.work/en/newsletter/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.crapanzano.work/newsletter/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.crapanzano.work/en/newsletter/"/>
+  </url>
+  <url>
     <loc>https://www.crapanzano.work/privacy/</loc>
     <lastmod>2026-12-23</lastmod>
     <priority>0.2</priority>
