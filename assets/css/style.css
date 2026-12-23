@@ -196,6 +196,10 @@ main, .topbar, .foot, .home { position: relative; z-index: 2; }
 .cursor.is-label .cursor__dot, .cursor.is-text .cursor__dot, .cursor.is-text .cursor__ring, .cursor.is-out .cursor__dot, .cursor.is-out .cursor__ring { opacity: 0; }
 .has-cursor body, .has-cursor a, .has-cursor button, .has-cursor [data-cursor] { cursor: none; }
 .has-cursor textarea, .has-cursor input { cursor: text; }
+/* showModal() sta sopra a ogni z-index: dentro le finestre torna il puntatore di sistema */
+.has-cursor dialog { cursor: auto; }
+.has-cursor dialog :is(a, button) { cursor: pointer; }
+.has-cursor:has(dialog[open]) .cursor { opacity: 0; }
 
 /* ---------- intro e transizioni ---------- */
 .intro { position: fixed; inset: 0; z-index: 140; display: none; place-items: center; background: var(--bg); }
