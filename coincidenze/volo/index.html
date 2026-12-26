@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' 'self'; font-src 'self'; img-src 'self' data:; connect-src https://cnqsoavryeinmfgefvaq.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0d1330">
+<title>Com’è andato il volo?</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/css/font.css">
+
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#0d1330;color:#f2f3f8;font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px 40px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.pal{display:inline-flex;gap:.16em;font:800 clamp(22px,7vw,34px)/1 Archivo,sans-serif;font-stretch:75%;color:#f6f1e7;--pl:#0d1330}
+.pal>span{display:grid;place-items:center;width:.86em;height:1.13em;border-radius:.09em;background:currentColor;-webkit-text-fill-color:var(--pl)}
+.vp{width:100%;box-sizing:border-box;background:#121a40;border:1px solid #262e57;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:#f2f3f8}
+.vp h2{font:800 26px/1 Archivo,sans-serif;font-stretch:72%;margin:0;letter-spacing:.01em}
+.vp p{margin:0}
+.vp button{cursor:pointer;font-family:inherit}
+.vp-st{display:flex;justify-content:center}
+.vp-st button{background:none;border:0;padding:0;width:52px;height:48px;font-size:38px;line-height:1;color:#46518a}
+.vp-st button[aria-pressed=true]{color:#ffb700}
+.vp-ri{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.vp-ri button{font-size:16px;line-height:1.2;font-weight:600;padding:0 14px;min-height:44px;border-radius:99px;border:1px solid #3a4475;background:#0d1330;color:#f2f3f8}
+.vp-ri button[aria-pressed=true]{background:#6c3be0;border-color:#a88bff}
+.vp textarea,.vp input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.4;padding:11px 14px;border-radius:14px;border:1px solid #3a4475;background:#0d1330;color:#f2f3f8;text-align:left}
+.vp textarea{resize:vertical;min-height:68px}
+.vp ::placeholder{color:#a6abc2;opacity:1}
+.vp .vp-via{width:100%;min-height:50px;border:0;border-radius:99px;background:#ffb700;color:#0d1330;font-weight:700;font-size:17px}
+.vp-via:disabled{opacity:.5;cursor:default}
+.vp-err{color:#ff8aa8;font-size:16px}
+.vp-err:empty{display:none}
+.vp-nota{font-size:14px;line-height:1.4;color:#a6abc2}
+.vp-nota a{color:#cfd3e6}
+.vp-ok{font-size:16px;color:#cfd3e6}
+.vp-ok b{display:block;font:800 26px/1.05 Archivo,sans-serif;font-stretch:72%;color:#ffb700;margin-bottom:6px}
+.vp :focus-visible{outline:3px solid #ffc83d;outline-offset:2px}
+</style>
+</head>
+<body>
+<main><span class="pal" role="img" aria-label="Coincidenze"><span>C</span><span>O</span><span>I</span><span>N</span><span>C</span><span>I</span><span>D</span><span>E</span><span>N</span><span>Z</span><span>E</span></span></main>
+<script>
+// «Com’è andato il volo?»: invio dei pareri e blocco di fine partita.
+// Usato da app-natale.py: home (solo mandaParere), app sul telefono e /coincidenze/volo/ (la pagina che apre il QR della TV).
+const PARERI="https://cnqsoavryeinmfgefvaq.supabase.co/rest/v1/coincidenze_pareri",PCHIAVE="sb_publishable_17ApFQcyM37KZ5WDUXha-A_MauwNc2r";
+const PERR={link_non_ammessi:"Niente link o indirizzi email, per favore.",parole_non_ammesse:"Nel messaggio c’è una parola che non posso pubblicare.",troppi_pareri:"Troppi racconti in questo minuto: riprova tra poco."};
+// restituisce "" se il parere è salvato, altrimenti la frase da mostrare
+async function mandaParere(d,vuoto){
+ if(!d.stelle)return "Scegli da 1 a 5 stelle.";
+ if(d.messaggio.length<3)return vuoto;
+ try{const r=await fetch(PARERI,{method:"POST",keepalive:true,headers:{apikey:PCHIAVE,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(d)});
+  if(r.ok)return "";
+  const j=await r.json().catch(()=>({}));return PERR[j.message]||"Non sono riuscito a inviarlo. Riprova tra poco."}
+ catch(_){return "Non sono riuscito a inviarlo. Riprova tra poco."}}
+const RISPOSTE=["Ci siamo conosciuti meglio","Belle domande","Abbiamo riso","Troppo lungo","Regole poco chiare"];
+// o = {come:"tv"|"telefono", quanti:2-8 o null, inviato:già mandato, fatto:funzione chiamata dopo l’invio}
+function moduloParere(o){
+ const el=document.createElement("section");el.className="vp";
+ const grazie=()=>{el.innerHTML=`<p class="vp-ok" role="status"><b>Grazie, buon atterraggio</b>Il tuo racconto è arrivato.</p>`};
+ if(o.inviato){grazie();return el}
+ el.innerHTML=`<h2>Com’è andato il volo?</h2>
+ <div class="vp-st" role="group" aria-label="Quante stelle dai al volo?">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-pressed="false" aria-label="${n} su 5">★</button>`).join("")}</div>
+ <div class="vp-ri" role="group" aria-label="Risposte veloci, anche più di una">${RISPOSTE.map(r=>`<button type="button" aria-pressed="false">${r}</button>`).join("")}</div>
+ <textarea maxlength="850" rows="2" placeholder="Vuoi aggiungere qualcosa? (facoltativo)" aria-label="Vuoi aggiungere qualcosa? (facoltativo)"></textarea>
+ <input maxlength="40" placeholder="Il tuo nome (facoltativo)" autocomplete="given-name" aria-label="Il tuo nome (facoltativo)">
+ <p class="vp-err" role="alert"></p>
+ <button type="button" class="vp-via">Invia il racconto</button>
+ <p class="vp-nota">Lo leggono anche gli altri passeggeri, insieme a come avete giocato (${o.come==="tv"?"sulla TV":"dal telefono"}${o.quanti?`, in ${o.quanti}`:""}). Niente link né indirizzi email. <a href="/privacy/#coincidenze" target="_blank" rel="noopener">Privacy</a></p>`;
+ const q=s=>el.querySelector(s),stelle=[...el.querySelectorAll(".vp-st button")],risposte=[...el.querySelectorAll(".vp-ri button")],via=q(".vp-via"),err=q(".vp-err");
+ let n=0;
+ stelle.forEach(b=>b.onclick=()=>{n=+b.dataset.n;stelle.forEach(x=>x.setAttribute("aria-pressed",+x.dataset.n<=n))});
+ risposte.forEach(b=>b.onclick=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"));
+ via.onclick=async()=>{
+  const scelte=risposte.filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent+".").join(" "),testo=q("textarea").value.trim();
+  err.textContent="";via.disabled=true;
+  const e=await mandaParere({stelle:n,nome:q("input").value.trim()||null,messaggio:[scelte,testo].filter(Boolean).join("\n"),come:o.come,quanti:o.quanti||null},"Tocca almeno una risposta, oppure scrivi due parole.");
+  if(e){err.textContent=e;via.disabled=false;return}
+  grazie();o.fatto()};
+ return el}
+
+// dopo l’invio l’indirizzo diventa #grazie: ricaricando la pagina non lo chiede di nuovo, senza salvare niente sul telefono
+const h=location.hash,m=/^#([2-8])$/.exec(h);
+document.querySelector("main").append(moduloParere({come:"tv",quanti:m?+m[1]:null,inviato:h==="#grazie",fatto:()=>history.replaceState(null,"","#grazie")}));
+addEventListener("hashchange",()=>location.reload());
+</script>
+</body>
+</html>
